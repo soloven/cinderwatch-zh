@@ -127,8 +127,29 @@ const PX = (() => {
   for (const ch in SRC) glyphs.set(ch, parse(SRC[ch]));
   const UNKNOWN = parse(UNKNOWN_SRC);
 
+  const CJK_FONT = '"Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Heiti TC", "LiHei Pro", sans-serif';
+  const CJK_SIZE = 7.4;
+  const mCanvas = document.createElement('canvas');
+  const mCtx = mCanvas.getContext('2d');
+  const measureCache = new Map();
+
+  function hasNonBitmap(str) {
+    for (const ch of str) if (!glyphs.has(ch)) return true;
+    return false;
+  }
+
   function measure(str) {
     str = String(str);
+    if (!str.length) return 0;
+    if (hasNonBitmap(str)) {
+      const hit = measureCache.get(str);
+      if (hit !== undefined) return hit;
+      mCtx.font = `700 ${CJK_SIZE * 10}px ${CJK_FONT}`;
+      const w = Math.ceil(mCtx.measureText(str).width / 10) + 1;
+      if (measureCache.size > 400) measureCache.clear();
+      measureCache.set(str, w);
+      return w;
+    }
     let w = 0, n = 0;
     for (const ch of str) { w += (glyphs.get(ch) || UNKNOWN).w + GAP; n++; }
     return n ? w - GAP : 0;
@@ -177,6 +198,49 @@ const PX = (() => {
     return remember(key, { cv, w, o });
   }
 
+  function runCJK(str, s, color, shadow, outline) {
+    const key = 'c\u0001' + s + '\u0001' + str + '\u0001' + color + '\u0001' + shadow + '\u0001' + outline;
+    const hit = cache.get(key);
+    if (hit) { cache.delete(key); cache.set(key, hit); return hit; }
+    const fpx = Math.max(10, Math.round(CJK_SIZE * s));
+    const font = `700 ${fpx}px ${CJK_FONT}`;
+    mCtx.font = font;
+    const w = Math.max(1, Math.ceil(mCtx.measureText(str).width) + 2);
+    const h = Math.max(fpx + 2, Math.ceil(LINE * s));
+    const o = outline ? Math.max(1, Math.round(s * 0.7)) : 0;
+    const sh = shadow ? Math.max(1, Math.round(s * 0.7)) : 0;
+    const py = Math.max(2, Math.ceil(s * 0.5));
+    const cv = document.createElement('canvas');
+    cv.width = w + 2 * o + sh;
+    cv.height = h + 2 * o + 2 * py + sh;
+    const c = cv.getContext('2d');
+    c.font = font;
+    c.textBaseline = 'middle';
+    c.textAlign = 'left';
+    const cy = o + py + Math.round(CAP * s * 0.54);
+    const drawAt = (dx, dy, col) => {
+      c.fillStyle = col;
+      c.fillText(str, o + 1 + dx, cy + dy);
+    };
+    if (shadow) {
+      drawAt(sh, sh, shadow);
+      if (outline) {
+        c.lineJoin = 'round';
+        c.lineWidth = o * 2;
+        c.strokeStyle = shadow;
+        c.strokeText(str, o + 1 + sh, cy + sh);
+      }
+    }
+    if (outline) {
+      c.lineJoin = 'round';
+      c.lineWidth = o * 2;
+      c.strokeStyle = outline;
+      c.strokeText(str, o + 1, cy);
+    }
+    drawAt(0, 0, color);
+    return remember(key, { cv, w, o, py });
+  }
+
   const NOOPT = {};
 
   function text(ctx, str, x, y, s, color, opts) {
@@ -184,8 +248,11 @@ const PX = (() => {
     if (!str.length) return 0;
     s = Math.max(1, Math.round(s || 1));
     const op = opts || NOOPT;
-    const e = run(str, color || '#ffffff', op.shadow || '', op.outline || '');
-    const wpx = e.w * s;
+    const isCJK = hasNonBitmap(str);
+    const e = isCJK
+      ? runCJK(str, s, color || '#ffffff', op.shadow || '', op.outline || '')
+      : run(str, color || '#ffffff', op.shadow || '', op.outline || '');
+    const wpx = isCJK ? e.w : e.w * s;
     let dx = x;
     if (op.align === 'c') dx = x - wpx / 2; else if (op.align === 'r') dx = x - wpx;
     dx = Math.round(dx); const dy = Math.round(y);
@@ -194,7 +261,8 @@ const PX = (() => {
     if (ctx.imageSmoothingEnabled) ctx.imageSmoothingEnabled = false;
     const ga = ctx.globalAlpha;
     if (a < 1) ctx.globalAlpha = ga * a;
-    ctx.drawImage(e.cv, dx - e.o * s, dy - e.o * s, e.cv.width * s, e.cv.height * s);
+    if (isCJK) ctx.drawImage(e.cv, dx - e.o, dy - e.o - e.py);
+    else ctx.drawImage(e.cv, dx - e.o * s, dy - e.o * s, e.cv.width * s, e.cv.height * s);
     if (a < 1) ctx.globalAlpha = ga;
     return wpx;
   }
@@ -206,6 +274,7 @@ const PX = (() => {
     C: '#8fc7ff', c: '#4f86c6',
     S: '#9aa3b0', s: '#5b6472', k: '#353b49',
     W: '#8a6a48', w: '#5a4330',
+    V: '#74e06c', v: '#358c3c',
     o: '#0b0d14',
   };
 
@@ -345,6 +414,96 @@ const PX = (() => {
       'oGo.sGocCs...',
       '.o...sscs....',
       '......ss.....',
+    ],
+    frost: [
+      '......C......',
+      '.....CCC.....',
+      '..C..CcC..C..',
+      '...C.CCC.C...',
+      '....CCYCC....',
+      '..CCCYYYCCC..',
+      '...cCCYCCc...',
+      '....cCCCc....',
+      '...C.cCc.C...',
+      '..C..sSs..C..',
+      '....sSSSs....',
+      '...ssSSSkk...',
+      '..sssskkkkk..',
+    ],
+    flame: [
+      '......E......',
+      '.....EYE.....',
+      '....EEYYE....',
+      '...eEEYYEe...',
+      '...eEEYEEe...',
+      '..sssooosss..',
+      '..sSSkskSSs..',
+      '..sSskeksSs..',
+      '..sSkEEEkSs..',
+      '..sSkEYEkSs..',
+      '..sSskkksSs..',
+      '.sssSSSSksss.',
+      '.kkkkkkkkkkk.',
+    ],
+    ballista: [
+      '......Y......',
+      '.....SYS.....',
+      '......S......',
+      '..WWW.S.WWW..',
+      '.WwwWWSWWwwW.',
+      'W....WSW....W',
+      '.....WSW.....',
+      '....WWWWW....',
+      '...wW.S.Ww...',
+      '..wW..S..Ww..',
+      '..w..sSs..w..',
+      '....sSSSs....',
+      '...sssssss...',
+    ],
+    venom: [
+      '.....V.V.....',
+      '......V......',
+      '....oVVVo....',
+      '....oSsSo....',
+      '.....oSo.....',
+      '...ooSSSoo...',
+      '..oSVVVVVSo..',
+      '.oSVVBVVVVSo.',
+      '.oSVVVVVvvSo.',
+      '.oSvvVVvvvSo.',
+      '..oSvvvvvSo..',
+      '...ooSSSoo...',
+      '....ooooo....',
+    ],
+    sun: [
+      '......Y......',
+      '..Y...G...Y..',
+      '...G.YGY.G...',
+      '....GYGYG....',
+      '..GGYYYYYGG..',
+      '.YGYGYYYGYYG.',
+      '..GGYYYYYGG..',
+      '....GYGYG....',
+      '...G.gGg.G...',
+      '..Y..sGs..Y..',
+      '....sGGGs....',
+      '...ssGGGkk...',
+      '..sssskkkkk..',
+    ],
+    mortar: [
+      '........E....',
+      '.......EYE...',
+      '......Sss....',
+      '.....SSss....',
+      '....SSSss....',
+      '...SSSSss....',
+      '..SSSSss.....',
+      '..sSSsswW....',
+      '..sssswWWw...',
+      '.oGsswWWWWw..',
+      '.oGGwWWGGWWw.',
+      '..ooWWWWWWoo.',
+      '....oooooo...',
     ],
     upgrade: [
       '....Y....',

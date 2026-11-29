@@ -42,38 +42,56 @@ void main(){
 
 function buildBoard(seed, index) {
   let lay = null, ls = seed;
-  while (!lay) { lay = genLayout(ls); ls += 101; }
+  while (!lay) { lay = genLayout(ls, MAP_SIZE); ls += 101; }
+  const cfg = lay.cfg || getMapCfg();
   const bio = biomeFor(index), RL = bio.relief; applyBiomePalette(bio);
   const rng = makeRng(seed * 9176 + 11); soupRng = makeRng(seed * 131 + 5);
   const sd = (seed * 53) % 997;
-  const P = lay.pts, n = P.length, L = lay.L, kx = lay.kx, zc = lay.cave.z;
-  const px = new Float32Array(n), pz = new Float32Array(n), py = new Float32Array(n), tx = new Float32Array(n), tz = new Float32Array(n);
-  for (let i = 0; i < n; i++) { px[i] = P[i][0]; pz[i] = P[i][1]; }
-  for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); const dx = px[b] - px[a], dz = pz[b] - pz[a], l = Math.hypot(dx, dz) || 1; tx[i] = dx / l; tz[i] = dz / l; }
+  const kx = lay.kx, zc = lay.cave.z, gateZ = -BH + 6.6;
 
   const hBase = (x, z) => {
-    let h = (fbm(x * .055 + sd, z * .055 + 3.1, sd, 3) - .5) * RL[0] + (fbm(x * .17 + 3, z * .17 + 7, sd + 5, 2) - .5) * RL[1] + .9 * smooth(7, -13, z);
+    let h = (fbm(x * .055 + sd, z * .055 + 3.1, sd, 3) - .5) * RL[0] + (fbm(x * .17 + 3, z * .17 + 7, sd + 5, 2) - .5) * RL[1] + .9 * smooth(BH * .4, -BH * .72, z);
     if (RL[3]) { const w = x * .42 + z * .2 + (fbm(x * .09, z * .09, sd + 70, 2) - .5) * 5, r = 1 - Math.abs(Math.sin(w)); h += RL[3] * r * r * (.4 + .9 * fbm(x * .07 + 9, z * .07, sd + 71, 2)); }
     return h;
   };
 
-  { const raw = new Float32Array(n); for (let i = 0; i < n; i++) raw[i] = hBase(px[i], pz[i]) * .6;
+  const paths = lay.paths.map(lp => {
+    const P = lp.poly, n = P.length, L = lp.L;
+    const px = new Float32Array(n), pz = new Float32Array(n), py = new Float32Array(n), tx = new Float32Array(n), tz = new Float32Array(n);
+    for (let i = 0; i < n; i++) { px[i] = P[i][0]; pz[i] = P[i][1]; }
+    for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); const dx = px[b] - px[a], dz = pz[b] - pz[a], l = Math.hypot(dx, dz) || 1; tx[i] = dx / l; tz[i] = dz / l; }
+    const raw = new Float32Array(n); for (let i = 0; i < n; i++) raw[i] = hBase(px[i], pz[i]) * .6;
     let a = raw, b = new Float32Array(n);
     for (let pass = 0; pass < 2; pass++) { for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let k = -16; k <= 16; k++) { const j = clamp(i + k, 0, n - 1); s += a[j]; c++; } b[i] = s / c; } const t = a; a = b; b = t; }
-    py.set(a); }
+    py.set(a);
+    return { px, pz, py, tx, tz, n, L };
+  });
+  const p0 = paths[0], px = p0.px, pz = p0.pz, py = p0.py, tx = p0.tx, tz = p0.tz, n = p0.n, L = p0.L;
 
   const SP = lay.stream, sn = SP.length, swl = new Float32Array(sn);
   { const wlS = hBase(SP[0][0], SP[0][1]) - .5, wlE = Math.min(hBase(SP[sn - 1][0], SP[sn - 1][1]) - .5, wlS - .3);
     let k = 0; for (let u = 0; u < sn; u++) { swl[u] = lerp(wlS, wlE, u / (sn - 1)); k = Math.min(k, hBase(SP[u][0], SP[u][1]) - .38 - swl[u]); }
     for (let u = 0; u < sn; u++) swl[u] += k; }
-  const ci0 = Math.round(lay.cross.s / PATH_STEP), wlc = swl[lay.cross.i];
-  { const need = Math.max(.4, wlc + 1.0 - py[ci0]); for (let i = 0; i < n; i++) py[i] += need * smooth(3.6, .7, Math.abs(i - ci0) * PATH_STEP); }
-  const keepY = py[n - 1];
+  const ci0 = lay.cross ? Math.round(lay.cross.s / PATH_STEP) : 0, wlc = lay.cross ? swl[lay.cross.i] : 0;
+  if (lay.cross) { const need = Math.max(.4, wlc + 1.0 - py[ci0]); for (let i = 0; i < n; i++) py[i] += need * smooth(3.6, .7, Math.abs(i - ci0) * PATH_STEP); }
 
-  const DN = 145, DS = .25, dRoad = new Float32Array(DN * DN), iRoad = new Uint16Array(DN * DN), dStr = new Float32Array(DN * DN), iStr = new Uint16Array(DN * DN);
+  const keeps = lay.keeps.map((kp, ki) => {
+    let ky = py[n - 1];
+    for (const pt of paths) if (Math.hypot(pt.px[pt.n - 1] - kp.x, pt.pz[pt.n - 1] - kp.z) < 2) { ky = pt.py[pt.n - 1]; break; }
+    for (const pt of paths) if (Math.hypot(pt.px[pt.n - 1] - kp.x, pt.pz[pt.n - 1] - kp.z) < 2) { const d = ky - pt.py[pt.n - 1]; for (let i = Math.max(0, pt.n - 20); i < pt.n; i++) pt.py[i] += d * smooth(pt.n - 20, pt.n - 1, i); }
+    return { x: kp.x, z: kp.z, y: ky, idx: ki };
+  });
+  const keepY = keeps[0].y;
+
+  let totalPts = 0; for (const pt of paths) totalPts += pt.n;
+  const allPx = new Float32Array(totalPts), allPz = new Float32Array(totalPts), allPy = new Float32Array(totalPts);
+  { let o = 0; for (const pt of paths) { allPx.set(pt.px, o); allPz.set(pt.pz, o); allPy.set(pt.py, o); o += pt.n; } }
+
+  const DS = cfg.ds || .25, DN = Math.round(2 * BH / DS) + 1;
+  const dRoad = new Float32Array(DN * DN), iRoad = new Uint16Array(DN * DN), dStr = new Float32Array(DN * DN), iStr = new Uint16Array(DN * DN);
   for (let j = 0; j < DN; j++) for (let i = 0; i < DN; i++) {
     const x = -BH + i * DS, z = -BH + j * DS; let b = 1e9, bi = 0;
-    for (let k = 0; k < n; k++) { const dx = px[k] - x, dz = pz[k] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = k; } }
+    for (let k = 0; k < totalPts; k++) { const dx = allPx[k] - x, dz = allPz[k] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = k; } }
     dRoad[j * DN + i] = Math.sqrt(b); iRoad[j * DN + i] = bi; b = 1e9; bi = 0;
     for (let k = 0; k < sn; k++) { const dx = SP[k][0] - x, dz = SP[k][1] - z, d = dx * dx + dz * dz; if (d < b) { b = d; bi = k; } }
     dStr[j * DN + i] = Math.sqrt(b); iStr[j * DN + i] = bi;
@@ -84,14 +102,15 @@ function buildBoard(seed, index) {
   };
   const idxAt = (arr, x, z) => arr[clamp(Math.round((z + BH) / DS), 0, DN - 1) * DN + clamp(Math.round((x + BH) / DS), 0, DN - 1)];
 
-  const pads = lay.pads.map(p => ({ x: p.x, z: p.z, s: p.s, cov: p.cov, y: 0 }));
-  for (const p of pads) p.y0 = py[clamp(Math.round(p.s / PATH_STEP), 0, n - 1)] + .05;
+  const pads = lay.pads.map(p => ({ x: p.x, z: p.z, s: p.s, pi: p.pi || 0, cov: p.cov, buff: p.buff || null, y: 0 }));
+  for (const p of pads) { const pt = paths[p.pi] || p0; p.y0 = pt.py[clamp(Math.round(p.s / PATH_STEP), 0, pt.n - 1)] + .05; }
 
   const ponds = [];
-  for (let t = 0; t < 700 && ponds.length < bio.ponds; t++) {
+  const maxPonds = Math.round(bio.ponds * cfg.propMul);
+  for (let t = 0; t < 700 && ponds.length < maxPonds; t++) {
     const r = rng.range(1.2, 2.3), x = rng.range(-BH + 3.4 + r, BH - 3.4 - r), z = rng.range(-BH + 3.4 + r, BH - 3.4 - r);
     if (dfAt(dRoad, x, z) < ROAD_HALF + 2.6 + r || dfAt(dStr, x, z) < 3.9 + r) continue;
-    if (x < -12 + r || z < -12 + r || (Math.abs(x - kx) < 6.5 + r && z < -8.5 + r)) continue;
+    if (x < -BH + 6 + r || z < -BH + 6 + r || keeps.some(kp => Math.abs(x - kp.x) < 6.5 + r && z < gateZ + 3 + r)) continue;
     if (pads.some(p => Math.hypot(x - p.x, z - p.z) < 3.1 + r) || ponds.some(q => Math.hypot(x - q.x, z - q.z) < r + q.r + 3.2)) continue;
     let y = 1e9; for (let k = 0; k < 24; k++) { const a = k / 12 * TAU, d = r + (k < 12 ? 1.3 : 2.1); y = Math.min(y, hBase(x + Math.cos(a) * d, z + Math.sin(a) * d)); }
     ponds.push({ x, z, r, y: Math.min(y, hBase(x, z)) - .22 });
@@ -107,16 +126,19 @@ function buildBoard(seed, index) {
     const dr = dfAt(dRoad, x, z);
     if (dr < ROAD_HALF + 3.2) {
       const w = smooth(ROAD_HALF + 3.2, ROAD_HALF + .4, dr) * smooth(.9, 2.3, ds);
-      h = lerp(h, py[idxAt(iRoad, x, z)], w); if (dr < ROAD_HALF - .15 && ds > 2.3) h -= .07;
+      h = lerp(h, allPy[idxAt(iRoad, x, z)], w); if (dr < ROAD_HALF - .15 && ds > 2.3) h -= .07;
     }
     for (const p of pads) { const d = Math.hypot(x - p.x, z - p.z); if (d < 2.7) h = lerp(h, p.y0, smooth(2.7, 1.5, d)); }
     for (const q of ponds) { const d = pondD(q, x, z); if (d < q.r + 1.5) h = lerp(h, q.y - .45, smooth(q.r + 1.5, q.r * .4, d)); }
-    const dkx = Math.max(0, Math.abs(x - kx) - 5.2), dkz = Math.max(0, z + 11.7), dk = Math.hypot(dkx, dkz);
-    if (dk < 1.8) h = lerp(h, keepY, smooth(1.8, .2, dk));
+    for (const kp of keeps) {
+      const dkx = Math.max(0, Math.abs(x - kp.x) - 5.2), dkz = Math.max(0, z - (gateZ - .3)), dk = Math.hypot(dkx, dkz);
+      if (dk < 1.8) h = lerp(h, kp.y, smooth(1.8, .2, dk));
+    }
     const dcl = x + BH + (fbm(z * .23 + 1.7, x * .11, sd + 9, 2) - .5) * 2.6;
-    let c = smooth(5.0, 1.3, dcl) * (3.4 + 2.6 * fbm(x * .21, z * .21, sd + 11, 2) + 1.4 * smooth(4, -15, z)) * RL[2];
+    let c = smooth(5.0, 1.3, dcl) * (3.4 + 2.6 * fbm(x * .21, z * .21, sd + 11, 2) + 1.4 * smooth(4, -BH + 3, z)) * RL[2];
     const dbr = z + BH + (fbm(x * .23 + 5.1, z * .11, sd + 13, 2) - .5) * 2.4;
-    const c2 = smooth(4.4, 1.0, dbr) * (1.8 + 2.2 * fbm(x * .2 + 9, z * .2, sd + 15, 2)) * smooth(5.4, 7.6, Math.abs(x - kx)) * RL[2];
+    let kClr = 1; for (const kp of keeps) kClr *= smooth(5.4, 7.6, Math.abs(x - kp.x));
+    const c2 = smooth(4.4, 1.0, dbr) * (1.8 + 2.2 * fbm(x * .2 + 9, z * .2, sd + 15, 2)) * kClr * RL[2];
     c = Math.max(c, c2) + 1.5 * smooth(11, 1, Math.hypot(x + BH, z + BH)) * smooth(7, 2.5, Math.min(x + BH, z + BH));
     if (c > .02) { const v = c / 1.2, f = Math.floor(v); c = (f + smooth(.45, .9, v - f)) * 1.2; }
     if (x < -12.2) c *= 1 - smooth(2.6, 1.6, Math.abs(z - zc)) * smooth(-12.2, -13.2, x);
@@ -315,28 +337,30 @@ function buildBoard(seed, index) {
   }
 
   const B = {
-    seed, index, lay, L, n, px, pz, py, tx, tz, pads, kx, zc, keepY, heightAt, hAt, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
+    seed, index, lay, cfg, bh: BH, paths, keeps, dualKeep: !!lay.dualKeep, L, n, px, pz, py, tx, tz, pads, kx, zc, keepY, heightAt, hAt, chunks, structs, fires, glows, chunkAt, rng, sd, bio, ponds, env: [],
     dRoadAt: (x, z) => dfAt(dRoad, x, z), dStrAt: (x, z) => dfAt(dStr, x, z), cross: lay.cross, ci0, wlc, swl, SP, fallAt, mirrored: (index % 2) === 1,
     put(T, x, z, o = {}) { const y = o.y === undefined ? heightAt(x, z) + (o.dy || 0) : o.y; chunkAt(x, z).soup.merge(T, { p: [x, y, z], ry: o.ry || 0, r: o.r, s: o.s, tint: o.tint, ao: o.ao === undefined ? [0, .55, .6] : o.ao }); },
   };
-  buildBridge(B); buildPads(B); buildKeep(B); buildCave(B); scatterProps(B);
+  if (B.cross) buildBridge(B); buildPads(B); buildKeep(B); buildCave(B); scatterProps(B);
   finalizeBoard(B);
   return B;
 }
 
-function pathAt(B, s, out) {
-  const f = clamp(s / PATH_STEP, 0, B.n - 1.0001), i = Math.floor(f), t = f - i;
-  out.x = lerp(B.px[i], B.px[i + 1], t); out.z = lerp(B.pz[i], B.pz[i + 1], t); out.y = lerp(B.py[i], B.py[i + 1], t);
-  out.tx = lerp(B.tx[i], B.tx[i + 1], t); out.tz = lerp(B.tz[i], B.tz[i + 1], t);
+function pathAt(B, s, out, pi = 0) {
+  const P = (B.paths && B.paths[pi]) || B;
+  const f = clamp(s / PATH_STEP, 0, P.n - 1.0001), i = Math.floor(f), t = f - i;
+  out.x = lerp(P.px[i], P.px[i + 1], t); out.z = lerp(P.pz[i], P.pz[i + 1], t); out.y = lerp(P.py[i], P.py[i + 1], t);
+  out.tx = lerp(P.tx[i], P.tx[i + 1], t); out.tz = lerp(P.tz[i], P.tz[i + 1], t);
   return out;
 }
-function pathNear(B, x, z, s0, win = 14) {
-  const i0 = clamp(Math.round(s0 / PATH_STEP), 0, B.n - 1); let best = 1e9, bi = i0;
-  for (let i = Math.max(0, i0 - win); i <= Math.min(B.n - 1, i0 + win); i++) { const d = dist2(x, z, B.px[i], B.pz[i]); if (d < best) { best = d; bi = i; } }
+function pathNear(B, x, z, s0, win = 14, pi = 0) {
+  const P = (B.paths && B.paths[pi]) || B;
+  const i0 = clamp(Math.round(s0 / PATH_STEP), 0, P.n - 1); let best = 1e9, bi = i0;
+  for (let i = Math.max(0, i0 - win); i <= Math.min(P.n - 1, i0 + win); i++) { const d = dist2(x, z, P.px[i], P.pz[i]); if (d < best) { best = d; bi = i; } }
   let s = bi * PATH_STEP;
-  const txx = B.tx[bi], tzz = B.tz[bi], along = (x - B.px[bi]) * txx + (z - B.pz[bi]) * tzz;
-  s = clamp(s + clamp(along, -PATH_STEP, PATH_STEP), 0, B.L);
-  const lat = -(x - B.px[bi]) * tzz + (z - B.pz[bi]) * txx;
+  const txx = P.tx[bi], tzz = P.tz[bi], along = (x - P.px[bi]) * txx + (z - P.pz[bi]) * tzz;
+  s = clamp(s + clamp(along, -PATH_STEP, PATH_STEP), 0, P.L);
+  const lat = -(x - P.px[bi]) * tzz + (z - P.pz[bi]) * txx;
   return { s, lat, i: bi };
 }
 
@@ -345,11 +369,11 @@ function finalizeBoard(B) {
   const sw = o => { const t = o.x; o.x = o.z; o.z = t; };
   B.pieces = [];
   B.group = new THREE.Group();
-  { const TN = 72, raw = new Float32Array(TN * TN).fill(-99), top = new Float32Array(TN * TN);
-    const mark = S => { const P = S.P; for (let i = 0; i < P.length; i += 3) { const ix = Math.floor((P[i] + BH) * 2), iz = Math.floor((P[i + 2] + BH) * 2); if (ix < 0 || iz < 0 || ix >= TN || iz >= TN) continue; const o = iz * TN + ix; if (P[i + 1] > raw[o]) raw[o] = P[i + 1]; } };
+  { const TN = 72, tSc = TN / (2 * BH), raw = new Float32Array(TN * TN).fill(-99), top = new Float32Array(TN * TN);
+    const mark = S => { const P = S.P; for (let i = 0; i < P.length; i += 3) { const ix = Math.floor((P[i] + BH) * tSc), iz = Math.floor((P[i + 2] + BH) * tSc); if (ix < 0 || iz < 0 || ix >= TN || iz >= TN) continue; const o = iz * TN + ix; if (P[i + 1] > raw[o]) raw[o] = P[i + 1]; } };
     for (const ch of B.chunks) mark(ch.soup); for (const st of B.structs) mark(st.soup);
     for (let z = 0; z < TN; z++) for (let x = 0; x < TN; x++) { let m = -99; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, zz = z + dz; if (xx >= 0 && zz >= 0 && xx < TN && zz < TN && raw[zz * TN + xx] > m) m = raw[zz * TN + xx]; } top[z * TN + x] = m; }
-    B.topAt = (x, z) => { if (mir) { const t = x; x = z; z = t; } return top[clamp(Math.floor((z + BH) * 2), 0, TN - 1) * TN + clamp(Math.floor((x + BH) * 2), 0, TN - 1)]; }; }
+    B.topAt = (x, z) => { if (mir) { const t = x; x = z; z = t; } return top[clamp(Math.floor((z + BH) * tSc), 0, TN - 1) * TN + clamp(Math.floor((x + BH) * tSc), 0, TN - 1)]; }; }
   const mkPiece = (soup, cx, cy, cz, kind, water, extras) => {
     if (mir) { soup.mirrorXZ(); if (water) water.mirrorXZ(); const t = cx; cx = cz; cz = t; }
     const P = soup.P; for (let i = 0; i < P.length; i += 3) { P[i] -= cx; P[i + 1] -= cy; P[i + 2] -= cz; }
@@ -382,13 +406,14 @@ function finalizeBoard(B) {
   for (const st of B.structs) mkPiece(st.soup, st.cx, st.cy, st.cz, st.kind, null, st.extras);
   if (mir) {
     const sa = (a, b) => { for (let i = 0; i < a.length; i++) { const t = a[i]; a[i] = b[i]; b[i] = t; } };
-    sa(B.px, B.pz); sa(B.tx, B.tz);
+    for (const pt of B.paths) { sa(pt.px, pt.pz); sa(pt.tx, pt.tz); }
     for (const p of B.pads) sw(p); for (const f of B.fires) sw(f); for (const g of B.glows) sw(g); for (const q of B.ponds) sw(q); for (const e of B.env) sw(e);
-    sw(B.beacon); sw(B.gate); sw(B.cave); if (B.fallAt) { sw(B.fallAt); const t = B.fallAt.ox; B.fallAt.ox = B.fallAt.oz; B.fallAt.oz = t; }
+    for (const bc of B.beacons) sw(bc); for (const gt of B.gates) sw(gt); for (const cv of B.caves) sw(cv);
+    if (B.fallAt) { sw(B.fallAt); const t = B.fallAt.ox; B.fallAt.ox = B.fallAt.oz; B.fallAt.oz = t; }
     const h0 = B.heightAt; B.heightAt = (x, z) => h0(z, x);
     const d0 = B.dRoadAt; B.dRoadAt = (x, z) => d0(z, x);
     for (const sp of B.SP) { const t = sp[0]; sp[0] = sp[1]; sp[1] = t; }
-    B.cross = Object.assign({}, B.cross, { x: B.cross.z, z: B.cross.x });
+    if (B.cross) B.cross = Object.assign({}, B.cross, { x: B.cross.z, z: B.cross.x });
   }
   if (B.fallAt) {
     const f = B.fallAt, ex = -f.oz, ez = f.ox, w = f.w * 1.05, pc = B.pieces.reduce((a, b) => b.kind === 'chunk' && dist2(b.cx, b.cz, f.x, f.z) < dist2(a.cx, a.cz, f.x, f.z) ? b : a, B.pieces[0]);
@@ -401,9 +426,12 @@ function finalizeBoard(B) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2)); g.setIndex(idx);
     const fm = new THREE.Mesh(g, MAT.fall); fm.renderOrder = 2; pc.mesh.add(fm);
   }
-  { const n = B.n, W = 14; B.ax = new Float32Array(n); B.az = new Float32Array(n);
-    for (let i = 0; i < n; i++) { const w = Math.min(W, i, n - 1 - i); let sx = 0, sz = 0; for (let k = -w; k <= w; k++) { sx += B.px[i + k]; sz += B.pz[i + k]; } B.ax[i] = sx / (2 * w + 1); B.az[i] = sz / (2 * w + 1); } }
-  for (const p of B.pads) { p.y = p.y0 + .29; p.tower = null; p.face = 0; const q = pathNear(B, p.x, p.z, p.s, 30); p.s = q.s; p.face = Math.atan2(B.px[q.i] - p.x, B.pz[q.i] - p.z); }
+  for (const pt of B.paths) {
+    const n = pt.n, W = 14; pt.ax = new Float32Array(n); pt.az = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const w = Math.min(W, i, n - 1 - i); let sx = 0, sz = 0; for (let k = -w; k <= w; k++) { sx += pt.px[i + k]; sz += pt.pz[i + k]; } pt.ax[i] = sx / (2 * w + 1); pt.az[i] = sz / (2 * w + 1); }
+  }
+  B.ax = B.paths[0].ax; B.az = B.paths[0].az;
+  for (const p of B.pads) { const pi = p.pi || 0, pt = B.paths[pi] || B; p.y = p.y0 + .29; p.tower = null; p.face = 0; const q = pathNear(B, p.x, p.z, p.s, 30, pi); p.s = q.s; p.face = Math.atan2(pt.px[q.i] - p.x, pt.pz[q.i] - p.z); }
   B.soupsDone = true; setBoardCasting(B, false);
   B.chunks.forEach(c => { c.soup = c.water = null; }); B.structs.forEach(s => { s.soup = null; });
 }

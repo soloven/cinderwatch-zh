@@ -156,7 +156,7 @@ const BIOME_DRESS = {
     for (let k = 0; k < 9; k++) drop(T => PROP.basalt(T, rng), 1.0, { far: 1.4 });
     for (let k = 0; k < 6; k++) { const hh = rng.range(2.0, 4.2); drop(T => PROP.spire(T, rng, hh, cols), hh * .28, { far: 1.6, steep: true }); }
     for (let k = 0; k < 4; k++) { const p = drop(T => PROP.vent(T, rng), .8, { far: 2.2 }); if (p) B.fires.push({ x: p[0], y: X.H(p[0], p[1]) + .12, z: p[1], size: .5, fx: { layers: 0, smoke: 1.3, embers: 1.1, glow: .55 } }); }
-    B.env.push({ x: B.bridge.x, y: B.wlc + .55, z: B.bridge.z, c: 0xff5a1e, I: 44, d: 9, flick: 1 });
+    if (B.bridge) B.env.push({ x: B.bridge.x, y: B.wlc + .55, z: B.bridge.z, c: 0xff5a1e, I: 44, d: 9, flick: 1 });
     if (B.ponds[0]) { const q = B.ponds[0]; B.env.push({ x: q.x, y: q.y + .7, z: q.z, c: 0xff5a1e, I: 40, d: 9, flick: 1 }); }
     if (B.fallAt) B.env.push({ x: B.fallAt.x - B.fallAt.ox * 1.2, y: B.fallAt.y + .6, z: B.fallAt.z - B.fallAt.oz * 1.2, c: 0xff5a1e, I: 36, d: 8, flick: 1 });
   },
@@ -174,5 +174,45 @@ const BIOME_DRESS = {
       const T = new Soup(); PROP.jar(T, rng); if (rng() < .7) { const J = new Soup(); PROP.jar(J, rng); T.merge(J, { p: [.42, 0, .1] }); } if (rng() < .4) { const J = new Soup(); PROP.jar(J, rng); T.merge(J, { p: [.15, 0, .45], r: [1.3, rng() * 3, 0] }); }
       X.at(x, z, () => T, .7, T);
     }
+  },
+  blood(X) {
+    const { B, rng, drop } = X, cols = [C(0x523640), C(0x3a1c24), C(0x6e2a34), C(0x2a1a22)];
+    for (let k = 0; k < 5; k++) { const hh = rng.range(2.0, 3.8); drop(T => PROP.spire(T, rng, hh, cols), hh * .26, { far: 1.5, steep: true }); }
+    for (let k = 0; k < 6; k++) drop(T => PROP.crystal(T, rng, C(0xd6384c), .18), .5, { far: 1.1 });
+    for (let k = 0; k < 4; k++) drop(T => PROP.log(T, rng), .9, { far: 1.2 });
+    if (B.ponds[0]) B.env.push({ x: B.ponds[0].x, y: B.ponds[0].y + .8, z: B.ponds[0].z, c: 0xff3a58, I: 18, d: 8 });
+  },
+  crystal(X) {
+    const { B, rng, drop } = X, cA = C(0x74a8ff), cB = C(0xb468ff);
+    for (let k = 0; k < 14; k++) drop(T => PROP.crystal(T, rng, k & 1 ? cA : cB, .26), .55, { far: 1.0 });
+    for (const q of B.ponds) for (let k = 0; k < 3; k++) { const a = rng() * TAU, d = q.r + rng.range(.8, 1.3); X.at(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, T => PROP.crystal(T, rng, k & 1 ? cA : cB, .3), .5); }
+    for (let k = 0; k < 4; k++) drop(T => PROP.basalt(T, rng), .9, { far: 1.4 });
+    if (B.ponds[0]) B.env.push({ x: B.ponds[0].x, y: B.ponds[0].y + .9, z: B.ponds[0].z, c: 0x88b4ff, I: 22, d: 9 });
+  },
+  blight(X) {
+    const { B, rng, drop } = X;
+    for (const q of B.ponds) {
+      for (let k = 0; k < 8; k++) { const a = rng() * TAU, d = q.r * rng.range(.75, 1.2); X.at(q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, T => PROP.reeds(T, rng), 0); }
+      for (let k = 0; k < 3; k++) { const a = rng() * TAU, d = q.r * rng.range(0, .55), T = new Soup(); PROP.lily(T, rng); B.put(T, q.x + Math.cos(a) * d, q.z + Math.sin(a) * d, { y: q.y + .012, ao: null }); }
+    }
+    const sh = [];
+    for (let k = 0; k < 20; k++) { const p = drop(T => PROP.shroom(T, rng), .35, { ao: null }); if (p) sh.push(p); }
+    for (let k = 0; k < Math.min(3, sh.length); k++) B.env.push({ x: sh[k][0], y: X.H(sh[k][0], sh[k][1]) + .7, z: sh[k][1], c: 0x8cff3a, I: 10, d: 7 });
+    for (let k = 0; k < 6; k++) drop(T => PROP.log(T, rng), .9, { far: 1.2 });
+  },
+  storm(X) {
+    const { B, rng, drop } = X, cols = [C(0x58667e), C(0x3a4458), C(0x7686a0), C(0x2c3444)];
+    for (let k = 0; k < 8; k++) drop(T => PROP.basalt(T, rng), .95, { far: 1.4 });
+    for (let k = 0; k < 6; k++) { const hh = rng.range(2.2, 4.4); drop(T => PROP.spire(T, rng, hh, cols), hh * .28, { far: 1.6, steep: true }); }
+    for (let k = 0; k < 6; k++) drop(T => PROP.crystal(T, rng, C(0x70d0ff), .22), .5, { far: 1.1 });
+    if (B.ponds[0]) B.env.push({ x: B.ponds[0].x, y: B.ponds[0].y + .9, z: B.ponds[0].z, c: 0x70c8ff, I: 18, d: 8 });
+  },
+  abyss(X) {
+    const { B, rng, drop } = X, cols = [C(0x46385a), C(0x20182e), C(0x6a3684), C(0x2a1a3a)];
+    for (let k = 0; k < 8; k++) drop(T => PROP.basalt(T, rng), 1.0, { far: 1.4 });
+    for (let k = 0; k < 6; k++) { const hh = rng.range(2.2, 4.4); drop(T => PROP.spire(T, rng, hh, cols), hh * .28, { far: 1.6, steep: true }); }
+    for (let k = 0; k < 10; k++) drop(T => PROP.crystal(T, rng, C(0xb458ff), .32), .52, { far: 1.0 });
+    for (let k = 0; k < 3; k++) { const p = drop(T => PROP.vent(T, rng), .8, { far: 2.2 }); if (p) B.fires.push({ x: p[0], y: X.H(p[0], p[1]) + .12, z: p[1], size: .5, fx: { layers: 0, smoke: 1.2, embers: 1.0, glow: .55 } }); }
+    if (B.ponds[0]) B.env.push({ x: B.ponds[0].x, y: B.ponds[0].y + .8, z: B.ponds[0].z, c: 0xb050ff, I: 28, d: 9, flick: 1 });
   },
 };

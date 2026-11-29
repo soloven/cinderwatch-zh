@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>Cinderwatch</title>
-<meta name="description" content="Cinderwatch: a self-playing 3D isometric tower defense in a single HTML file.">
+<title>餘燼守望</title>
+<meta name="description" content="餘燼守望：單一 HTML 檔案打造的自動運作 3D 等角視角塔防遊戲。">
 <meta id="vp" name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#020308">
 <meta name="color-scheme" content="dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Cinderwatch">
+<meta name="apple-mobile-web-app-title" content="餘燼守望">
 <meta name="format-detection" content="telephone=no">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23090b11'/%3E%3Cpath d='M7 2h2v2h1v2h1v2h1v3h-1v2H9v1H7v-1H5v-2H4V8h1V6h1V4h1z' fill='%23ff8a3c'/%3E%3Cpath d='M7 7h2v2h1v2H9v1H7v-1H6V9h1z' fill='%23ffe2a0'/%3E%3C/svg%3E">
 <style>
@@ -18,16 +18,94 @@ html,body{position:fixed;left:0;top:0;right:0;bottom:0;margin:0;width:100%;heigh
 body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 #hud{pointer-events:none}
-#load{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#e8b04a;font:600 20px/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;pointer-events:none}
+#load{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#e8b04a;font:600 20px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans TC",ui-monospace,Menlo,Consolas,sans-serif;letter-spacing:.08em;pointer-events:none}
 #load small{color:#a79e8a;font-weight:400;font-size:13px;letter-spacing:.02em}
 #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#side-ui{position:fixed;left:0;top:0;bottom:0;z-index:20;pointer-events:none;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;color:#efe4cd}
+#side-toggle{position:fixed;left:0;top:50%;transform:translateY(-50%);pointer-events:auto;background:rgba(9,11,17,.92);color:#e8b04a;border:2px solid #5d4c35;border-left:none;border-radius:0 8px 8px 0;padding:12px 9px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font:700 13px/1.2 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;letter-spacing:.12em;box-shadow:2px 4px 16px rgba(0,0,0,.55);transition:left .22s ease,border-color .15s,background .15s}
+#side-toggle:hover{border-color:#e8b04a;background:rgba(24,27,38,.96);color:#ffe2a0}
+#side-toggle .arr{font-size:12px;transition:transform .22s ease}
+#side-toggle .vtxt{writing-mode:vertical-rl;text-orientation:upright}
+#side-ui.open #side-toggle{left:min(372px,86vw)}
+#side-ui.open #side-toggle .arr{transform:rotate(180deg)}
+#side-drawer{position:fixed;left:0;top:0;bottom:0;width:min(372px,86vw);background:rgba(9,11,17,.95);border-right:2px solid #5d4c35;box-shadow:6px 0 28px rgba(0,0,0,.72);transform:translateX(-100%);transition:transform .22s ease;pointer-events:auto;display:flex;flex-direction:column;backdrop-filter:blur(6px)}
+#side-ui.open #side-drawer{transform:translateX(0)}
+.sd-head{padding:14px 14px 10px;border-bottom:1px solid #352d22;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(232,176,74,.1),transparent)}
+.sd-title{font-size:16px;font-weight:700;color:#e8b04a;letter-spacing:.06em}
+.sd-sub{font-size:11px;color:#a79e8a;margin-top:2px}
+.sd-close{background:rgba(24,27,38,.9);color:#efe4cd;border:1px solid #5d4c35;border-radius:4px;width:28px;height:28px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+.sd-close:hover{border-color:#e8b04a;color:#ffe2a0}
+.sd-tabs{display:flex;border-bottom:1px solid #352d22;background:rgba(14,17,26,.95);padding:0 6px;gap:2px}
+.sd-tab{flex:1;background:none;border:none;border-bottom:2px solid transparent;color:#a79e8a;padding:9px 4px;font:700 12px/1.2 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;cursor:pointer;transition:color .15s,border-color .15s;white-space:nowrap}
+.sd-tab:hover{color:#efe4cd}
+.sd-tab.on{color:#e8b04a;border-bottom-color:#e8b04a}
+.sd-body{flex:1;overflow-y:auto;padding:12px 14px 20px;touch-action:pan-y;overscroll-behavior:contain;user-select:text;-webkit-user-select:text}
+.sd-body::-webkit-scrollbar{width:6px}
+.sd-body::-webkit-scrollbar-track{background:rgba(0,0,0,.25)}
+.sd-body::-webkit-scrollbar-thumb{background:#4c3f2e;border-radius:3px}
+.sd-body::-webkit-scrollbar-thumb:hover{background:#8a6a3a}
+.sd-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.sd-kpi{background:rgba(22,25,36,.9);border:1px solid #3b3328;border-radius:6px;padding:8px 6px;text-align:center}
+.sd-kpi b{display:block;font-size:16px;color:#e8b04a}
+.sd-kpi span{font-size:11px;color:#a79e8a}
+.sd-note{font-size:12px;line-height:1.55;color:#c9bfa9;background:rgba(232,176,74,.07);border:1px solid #473a29;border-radius:6px;padding:9px 10px;margin-bottom:12px}
+.sd-card{background:rgba(20,23,33,.92);border:1px solid #3c3428;border-radius:7px;padding:10px 11px;margin-bottom:9px}
+.sd-card.cur{border-color:#e8b04a;box-shadow:0 0 0 1px rgba(232,176,74,.25) inset}
+.sd-card.boss{border-color:#9e3c22;background:linear-gradient(180deg,rgba(255,138,60,.08),rgba(20,23,33,.95))}
+.sd-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.sd-name{font-size:14px;font-weight:700;color:#efe4cd;display:flex;align-items:center;gap:6px}
+.sd-badge{font-size:10px;padding:2px 6px;border-radius:4px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.b-amber{background:rgba(232,176,74,.18);color:#e8b04a;border:1px solid rgba(232,176,74,.4)}
+.b-ember{background:rgba(255,138,60,.2);color:#ff9b59;border:1px solid rgba(255,138,60,.45)}
+.b-cold{background:rgba(143,199,255,.16);color:#8fc7ff;border:1px solid rgba(143,199,255,.35)}
+.b-ok{background:rgba(159,208,138,.16);color:#9fd08a;border:1px solid rgba(159,208,138,.35)}
+.b-dim{background:rgba(167,158,138,.14);color:#a79e8a;border:1px solid rgba(167,158,138,.25)}
+.sd-desc{font-size:12px;color:#c9bfa9;line-height:1.5;margin:4px 0 6px}
+.sd-stats{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.sd-stat{font-size:11px;color:#dfd4be;background:rgba(9,11,17,.7);border:1px solid #302a22;border-radius:4px;padding:2px 6px}
+.sd-stat em{font-style:normal;color:#a79e8a;margin-right:3px}
+.sd-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.sd-btn{background:rgba(232,176,74,.14);color:#e8b04a;border:1px solid #8a6a3a;border-radius:5px;padding:4px 9px;font:700 11px/1.2 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;cursor:pointer}
+.sd-btn:hover{background:rgba(232,176,74,.28);border-color:#e8b04a;color:#ffe2a0}
+.sd-btn:disabled{opacity:.45;cursor:default}
+.sd-filters{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+.sd-fbtn{background:rgba(20,23,33,.9);color:#a79e8a;border:1px solid #3c3428;border-radius:14px;padding:4px 9px;font:700 11px/1.2 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;cursor:pointer}
+.sd-fbtn:hover{color:#efe4cd;border-color:#8a6a3a}
+.sd-fbtn.on{background:rgba(232,176,74,.2);color:#e8b04a;border-color:#e8b04a}
+.sd-search{width:100%;box-sizing:border-box;background:rgba(15,18,27,.95);color:#efe4cd;border:1px solid #4b4030;border-radius:6px;padding:7px 10px;font:12px/1.2 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;margin-bottom:9px;outline:none}
+.sd-search:focus{border-color:#e8b04a}
+.sd-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-top:6px}
+.sd-tbl th,.sd-tbl td{border:1px solid #322c23;padding:4px 5px;text-align:center}
+.sd-tbl th{background:rgba(232,176,74,.1);color:#e8b04a;font-weight:700}
+.sd-tbl td{color:#dfd4be}
+.sd-kbd{display:inline-block;background:#1a1e2b;border:1px solid #5d4c35;border-radius:4px;padding:1px 6px;font:700 11px/1.4 ui-monospace,Consolas,monospace;color:#ffe2a0;margin-right:4px}
+.sd-h3{font-size:12px;font-weight:700;color:#e8b04a;margin:12px 0 6px;letter-spacing:.05em}
+.sd-bar{height:5px;background:#1b1f2c;border-radius:3px;overflow:hidden;margin-top:5px}
+.sd-bar i{display:block;height:100%;background:linear-gradient(90deg,#c9682a,#e8b04a)}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <canvas id="hud"></canvas>
 <div id="safe"></div>
-<div id="load">Cinderwatch<br><small>Lighting the beacon</small></div>
+<div id="side-ui">
+  <button id="side-toggle" type="button" title="開啟或關閉左側戰地圖鑑 (B)"><span class="arr">▸</span><span class="vtxt">圖鑑選單</span></button>
+  <aside id="side-drawer" aria-label="餘燼守望戰地圖鑑">
+    <div class="sd-head">
+      <div><div class="sd-title">餘燼守望 · 戰地圖鑑</div><div class="sd-sub" id="sd-sub">10 大生態 · 10 種防禦塔 · 50 種怪物</div></div>
+      <button class="sd-close" id="sd-close" type="button" title="關閉 (Esc)">✕</button>
+    </div>
+    <nav class="sd-tabs" id="sd-tabs">
+      <button class="sd-tab on" data-tab="stages" type="button">關卡</button>
+      <button class="sd-tab" data-tab="monsters" type="button">怪物</button>
+      <button class="sd-tab" data-tab="towers" type="button">防禦塔</button>
+      <button class="sd-tab" data-tab="stats" type="button">戰況</button>
+      <button class="sd-tab" data-tab="help" type="button">操作</button>
+    </nav>
+    <div class="sd-body" id="sd-body"></div>
+  </aside>
+</div>
+<div id="load">餘燼守望<br><small>正在點燃烽火</small></div>
 <script>/*__THREE__*/</script>
 <script>/*__GAME__*/</script>
 </body>
