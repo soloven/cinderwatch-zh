@@ -66,6 +66,7 @@ function startWave() {
   const cfg = (G.B && G.B.cfg) || getMapCfg();
   const bossTitle = G.bossWave ? (cfg.bosses >= 2 ? '雙首領來襲' : MON[bossType(0)].name) : '';
   UI.banner(G.bossWave ? '第 ' + waveNumber() + ' 波 · ' + bossTitle : '第 ' + waveNumber() + ' 波', G.bossWave ? 3.6 : 2.2, G.bossWave);
+  if (window.cwTrack) window.cwTrack('wave_reached', { wave: waveNumber(), biome: G.B && G.B.bio ? G.B.bio.key : '', map_size: MAP_SIZE });
 }
 function endWave() {
   const l = G.waveLeaks;
@@ -113,13 +114,19 @@ function buildTower(pad, kind, byPlayer) {
   const def = TOWER[kind]; if (pad.tower || G.gold < def.cost[0] || G.phase !== 'play') return null;
   G.gold -= def.cost[0]; UI.goldShown = Math.min(UI.goldShown, G.gold);
   const t = new Tower(pad, kind, G.B.pads.indexOf(pad)); G.towers.push(t); UI.ping(pad.x, pad.y, pad.z, byPlayer);
-  if (byPlayer && typeof TUT !== 'undefined') TUT.onBuild(t);
+  if (byPlayer) {
+    if (typeof TUT !== 'undefined') TUT.onBuild(t);
+    if (window.cwTrack) window.cwTrack('build_tower', { tower_kind: kind, biome: G.B && G.B.bio ? G.B.bio.key : '', map_size: MAP_SIZE });
+  }
   return t;
 }
 function upgradeTower(t, byPlayer) {
   if (!t || t.lvl >= 2 || t.state !== 'active' || G.phase !== 'play') return false; const c = t.def.cost[t.lvl + 1]; if (G.gold < c) return false;
   G.gold -= c; UI.goldShown = Math.min(UI.goldShown, G.gold); t.upgrade(); UI.ping(t.x, t.y, t.z, byPlayer);
-  if (byPlayer && typeof TUT !== 'undefined') TUT.onUpgrade(t);
+  if (byPlayer) {
+    if (typeof TUT !== 'undefined') TUT.onUpgrade(t);
+    if (window.cwTrack) window.cwTrack('upgrade_tower', { tower_kind: t.kind, level: t.lvl + 1 });
+  }
   return true;
 }
 function sellTower(t) {

@@ -47,6 +47,7 @@ const SIDE = (() => {
     G.advance = false;
     G.paused = false;
     UI.closeMenu();
+    if (window.cwTrack && BIOMES[idx]) window.cwTrack('switch_biome', { biome: BIOMES[idx].key });
     setPhase('crumble');
     render();
   }
@@ -58,6 +59,7 @@ const SIDE = (() => {
     G.advance = false;
     G.paused = false;
     UI.closeMenu();
+    if (window.cwTrack) window.cwTrack('switch_map_size', { map_size: key });
     setPhase('crumble');
     render();
   }

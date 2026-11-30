@@ -118,6 +118,7 @@ const TUT = (() => {
 
   function finishGuide() {
     stopGuide(true);
+    if (window.cwTrack) window.cwTrack('tutorial_complete');
     mode = 'done';
     wasPaused = !!G.paused;
     G.paused = true;
