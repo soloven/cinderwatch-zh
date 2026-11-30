@@ -31,6 +31,7 @@ const SIDE = (() => {
     root.classList.toggle('open', open);
     if (open) {
       render();
+      if (typeof TUT !== 'undefined') TUT.onOpenSide();
       if (!timer) timer = setInterval(() => { if (open && (tab === 'stats' || tab === 'stages')) render(); }, 600);
     } else if (timer) {
       clearInterval(timer); timer = null;
@@ -411,7 +412,7 @@ const SIDE = (() => {
         if (a.dataset.act === 'cmd') { UI.setManual(!UI.playerActive()); render(); }
         else if (a.dataset.act === 'pause') { G.paused = !G.paused; render(); }
         else if (a.dataset.act === 'cam') { camReset(); render(); }
-        else if (a.dataset.act === 'tut') { close(); if (typeof TUT !== 'undefined') TUT.open(0, false); }
+        else if (a.dataset.act === 'tut') { close(); if (typeof TUT !== 'undefined') TUT.open(0, 'manual', false); }
       }
     });
 

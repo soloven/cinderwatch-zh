@@ -55,6 +55,16 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .tut-btn.pri:hover{filter:brightness(1.08)}
 .tut-btn.ghost{background:none;border-color:transparent;color:#a79e8a;padding:7px 8px}
 .tut-btn.ghost:hover{color:#efe4cd;border-color:transparent}
+#tut-bar{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:35;display:none;width:min(460px,92vw);background:rgba(11,14,22,.96);border:2px solid #e8b04a;border-radius:10px;padding:10px 13px;box-shadow:0 10px 30px rgba(0,0,0,.78),0 0 18px rgba(232,176,74,.24);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;color:#efe4cd;pointer-events:auto}
+#tut-bar.open{display:block}
+.tb-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.tb-step{font-size:11px;font-weight:700;color:#e8b04a;letter-spacing:.06em}
+.tb-msg{font-size:13px;line-height:1.45;color:#efe4cd}
+.tb-msg b{color:#ffe2a0}
+.tb-prog{height:4px;background:#242836;border-radius:2px;margin-top:8px;overflow:hidden}
+.tb-prog i{display:block;height:100%;background:linear-gradient(90deg,#c9682a,#ffe2a0);transition:width .25s ease}
+#side-toggle.tut-pulse{border-color:#ffe2a0!important;box-shadow:0 0 0 3px rgba(232,176,74,.45),0 0 22px rgba(255,190,80,.85)!important;animation:tutPulse 1s infinite alternate}
+@keyframes tutPulse{from{transform:translateY(-50%) scale(1)}to{transform:translateY(-50%) scale(1.07)}}
 #side-drawer{position:fixed;left:0;top:0;bottom:0;width:min(372px,86vw);background:rgba(9,11,17,.95);border-right:2px solid #5d4c35;box-shadow:6px 0 28px rgba(0,0,0,.72);transform:translateX(-100%);transition:transform .22s ease;pointer-events:auto;display:flex;flex-direction:column;backdrop-filter:blur(6px)}
 #side-ui.open #side-drawer{transform:translateX(0)}
 .sd-head{padding:14px 14px 10px;border-bottom:1px solid #352d22;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(232,176,74,.1),transparent)}
@@ -149,6 +159,14 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
       </div>
     </div>
   </div>
+</div>
+<div id="tut-bar" role="status" aria-live="polite">
+  <div class="tb-top">
+    <span class="tb-step" id="tb-step">實戰教學 · 步驟 1 / 4</span>
+    <button class="tut-btn ghost" id="tb-skip" type="button" style="padding:2px 6px;font-size:11px">略過教學</button>
+  </div>
+  <div class="tb-msg" id="tb-msg"></div>
+  <div class="tb-prog"><i id="tb-prog" style="width:25%"></i></div>
 </div>
 <div id="load">餘燼守望<br><small>正在點燃烽火</small></div>
 <script>/*__THREE__*/</script>

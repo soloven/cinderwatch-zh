@@ -55,6 +55,16 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .tut-btn.pri:hover{filter:brightness(1.08)}
 .tut-btn.ghost{background:none;border-color:transparent;color:#a79e8a;padding:7px 8px}
 .tut-btn.ghost:hover{color:#efe4cd;border-color:transparent}
+#tut-bar{position:fixed;left:50%;bottom:66px;transform:translateX(-50%);z-index:35;display:none;width:min(460px,92vw);background:rgba(11,14,22,.96);border:2px solid #e8b04a;border-radius:10px;padding:10px 13px;box-shadow:0 10px 30px rgba(0,0,0,.78),0 0 18px rgba(232,176,74,.24);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;color:#efe4cd;pointer-events:auto}
+#tut-bar.open{display:block}
+.tb-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.tb-step{font-size:11px;font-weight:700;color:#e8b04a;letter-spacing:.06em}
+.tb-msg{font-size:13px;line-height:1.45;color:#efe4cd}
+.tb-msg b{color:#ffe2a0}
+.tb-prog{height:4px;background:#242836;border-radius:2px;margin-top:8px;overflow:hidden}
+.tb-prog i{display:block;height:100%;background:linear-gradient(90deg,#c9682a,#ffe2a0);transition:width .25s ease}
+#side-toggle.tut-pulse{border-color:#ffe2a0!important;box-shadow:0 0 0 3px rgba(232,176,74,.45),0 0 22px rgba(255,190,80,.85)!important;animation:tutPulse 1s infinite alternate}
+@keyframes tutPulse{from{transform:translateY(-50%) scale(1)}to{transform:translateY(-50%) scale(1.07)}}
 #side-drawer{position:fixed;left:0;top:0;bottom:0;width:min(372px,86vw);background:rgba(9,11,17,.95);border-right:2px solid #5d4c35;box-shadow:6px 0 28px rgba(0,0,0,.72);transform:translateX(-100%);transition:transform .22s ease;pointer-events:auto;display:flex;flex-direction:column;backdrop-filter:blur(6px)}
 #side-ui.open #side-drawer{transform:translateX(0)}
 .sd-head{padding:14px 14px 10px;border-bottom:1px solid #352d22;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(232,176,74,.1),transparent)}
@@ -149,6 +159,14 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
       </div>
     </div>
   </div>
+</div>
+<div id="tut-bar" role="status" aria-live="polite">
+  <div class="tb-top">
+    <span class="tb-step" id="tb-step">實戰教學 · 步驟 1 / 4</span>
+    <button class="tut-btn ghost" id="tb-skip" type="button" style="padding:2px 6px;font-size:11px">略過教學</button>
+  </div>
+  <div class="tb-msg" id="tb-msg"></div>
+  <div class="tb-prog"><i id="tb-prog" style="width:25%"></i></div>
 </div>
 <div id="load">餘燼守望<br><small>正在點燃烽火</small></div>
 <script>var THREE=(function(){/**
@@ -4691,11 +4709,15 @@ function padCoverage(pad, range, air) {
 function buildTower(pad, kind, byPlayer) {
   const def = TOWER[kind]; if (pad.tower || G.gold < def.cost[0] || G.phase !== 'play') return null;
   G.gold -= def.cost[0]; UI.goldShown = Math.min(UI.goldShown, G.gold);
-  const t = new Tower(pad, kind, G.B.pads.indexOf(pad)); G.towers.push(t); UI.ping(pad.x, pad.y, pad.z, byPlayer); return t;
+  const t = new Tower(pad, kind, G.B.pads.indexOf(pad)); G.towers.push(t); UI.ping(pad.x, pad.y, pad.z, byPlayer);
+  if (byPlayer && typeof TUT !== 'undefined') TUT.onBuild(t);
+  return t;
 }
 function upgradeTower(t, byPlayer) {
   if (!t || t.lvl >= 2 || t.state !== 'active' || G.phase !== 'play') return false; const c = t.def.cost[t.lvl + 1]; if (G.gold < c) return false;
-  G.gold -= c; UI.goldShown = Math.min(UI.goldShown, G.gold); t.upgrade(); UI.ping(t.x, t.y, t.z, byPlayer); return true;
+  G.gold -= c; UI.goldShown = Math.min(UI.goldShown, G.gold); t.upgrade(); UI.ping(t.x, t.y, t.z, byPlayer);
+  if (byPlayer && typeof TUT !== 'undefined') TUT.onUpgrade(t);
+  return true;
 }
 function sellTower(t) {
   if (!t || !t.alive || G.phase !== 'play') return false; const refund = Math.round(t.spent * .6);
@@ -5504,7 +5526,7 @@ const UI = (() => {
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, .6)); U.padMesh = mk(40, new THREE.Color(2.2, 1.7, .9));
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
-    const inSide = e => !!(e.target && e.target.closest && (e.target.closest('#side-ui') || e.target.closest('#tut-ui')));
+    const inSide = e => !!(e.target && e.target.closest && (e.target.closest('#side-ui') || e.target.closest('#tut-ui') || e.target.closest('#tut-bar')));
     window.addEventListener('pointerdown', e => {
       if (inSide(e)) return;
       const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false; U.moved = 0;
@@ -5655,7 +5677,9 @@ const UI = (() => {
       touchInput(); U.lastTap.t = -9;
       if (!h.tower && U.armed) { doBuild(h.pad, U.armed); return; }
       if (U.menu && U.menu.pad === h.pad) { U.menu = null; return; }
-      U.menu = { pad: h.pad, tower: h.tower, t: 0, focus: 0, sel: null, sellArm: false }; U.armed = null; sfx('uiHover', h.pad.x, h.pad.z, .9); buzz(6); return;
+      U.menu = { pad: h.pad, tower: h.tower, t: 0, focus: 0, sel: null, sellArm: false }; U.armed = null; sfx('uiHover', h.pad.x, h.pad.z, .9); buzz(6);
+      if (typeof TUT !== 'undefined') TUT.onPadMenu(U.menu);
+      return;
     }
     if (U.menu || U.armed) { U.menu = null; U.armed = null; U.lastTap.t = -9; return; }
     if (now - U.lastTap.t < 330 && Math.hypot(x - U.lastTap.x, y - U.lastTap.y) < 40 * (R.dpr || 1)) { U.lastTap.t = -9; if (CAM.man && CAM.mzoom > 1.3) camReset(); else camZoomTo(Math.max(1.9, (CAM.man ? CAM.mzoom : CAM.zoom) * 1.6), x, y); }
@@ -5938,6 +5962,19 @@ const UI = (() => {
       c.strokeRect(mx(CAM.x) - vw / 2, mz(CAM.z) - vh2 / 2, vw, vh2);
       c.restore();
     } else U.mmRect = null;
+    if (typeof TUT !== 'undefined' && TUT.isGuiding()) {
+      TUT.tick();
+      const twp = TUT.targetWorld();
+      if (twp && !U.menu) {
+        const p = proj(twp.x, twp.y, twp.z), bob = Math.sin(G.t * 6) * 5 * s, r = (12 + Math.sin(G.t * 5) * 3) * s;
+        c.strokeStyle = '#ffe2a0'; c.lineWidth = Math.max(2, 1.5 * s);
+        c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.stroke();
+        const lbl = '▼ ' + twp.label, wL = tw(lbl) + pad * 2, hL = LH + pad * 2 - 2 * s;
+        const bx = clamp(Math.round(p.x - wL / 2), 6 * s, W - wL - 6 * s), by = clamp(Math.round(p.y - r - hL - 4 * s + bob), (R.hudTop || 0) + 4 * s, H - hL - 28 * s);
+        plate(bx, by, wL, hL, { bd: '#ffe2a0', bg: 'rgba(32,24,10,0.94)' });
+        text(lbl, bx + wL / 2, by + pad - s, '#ffe2a0', { align: 'c' });
+      }
+    }
     if (HASH.fps) { text(R.fpsText || '', 6 * s + iL, Hb - 30 * s, COLR.ok, { outline: COLR.dark }); }
   }
   U.init = initUI; U.update = update; U.draw = draw;
@@ -5977,6 +6014,7 @@ const SIDE = (() => {
     root.classList.toggle('open', open);
     if (open) {
       render();
+      if (typeof TUT !== 'undefined') TUT.onOpenSide();
       if (!timer) timer = setInterval(() => { if (open && (tab === 'stats' || tab === 'stages')) render(); }, 600);
     } else if (timer) {
       clearInterval(timer); timer = null;
@@ -6357,7 +6395,7 @@ const SIDE = (() => {
         if (a.dataset.act === 'cmd') { UI.setManual(!UI.playerActive()); render(); }
         else if (a.dataset.act === 'pause') { G.paused = !G.paused; render(); }
         else if (a.dataset.act === 'cam') { camReset(); render(); }
-        else if (a.dataset.act === 'tut') { close(); if (typeof TUT !== 'undefined') TUT.open(0, false); }
+        else if (a.dataset.act === 'tut') { close(); if (typeof TUT !== 'undefined') TUT.open(0, 'manual', false); }
       }
     });
 
@@ -6373,79 +6411,229 @@ const SIDE = (() => {
 })();
 
 const TUT = (() => {
-  const KEY = 'cinderwatch.tutDone';
+  const KEY = 'cinderwatch.tutDone2';
   const PAGES = [
     {
       title: '歡迎來到《餘燼守望》',
       ico: '🔥',
-      hero: '守住後方的餘燼烽火，抵禦來自 <b>10 大風格生態、共 50 種怪物</b> 的夜襲！每關共 5 波，第 5 波為強大首領戰。',
+      hero: '守住後方的餘燼烽火，抵禦來自 <b>10 大風格生態、共 50 種怪物</b> 的夜襲！每關共 5 波，第 5 波為首領戰。',
       items: [
-        '<b>AI 指揮官自動作戰</b>：開局會由 AI 幫你自動建塔與升級，隨時觀看戰局也沒問題。',
-        '<b>一鍵接管指揮</b>：點擊地圖上任何一個發光基座，就能立刻切換為「由你指揮」；點擊右上角面板可隨時交還給 AI。',
-        '<b>烽火生命值</b>：左上角火焰數字代表防線生命，怪物衝進城門會扣血，歸零則重新挑戰。',
+        '<b>AI 指揮官自動作戰</b>：開局會由 AI 協助防守；點擊任一基座即可接管，點右上角面板可交還 AI。',
+        '<b>建議先跟著實戰操作一次</b>：只要 20 秒，實際體驗<b>建塔 → 升級 → 開啟圖鑑選單</b>四步驟！',
       ],
     },
     {
-      title: '建造與升級 10 種防禦塔',
+      title: '10 種防禦塔職能速覽',
       ico: '🏹',
-      hero: '點擊地圖上的空基座開啟 <b>5×2 建造選單</b>（電腦可用快捷鍵 <b>1–9、0</b>），每座塔最高可升至 3 級。',
+      hero: '點擊地圖上的空基座開啟 <b>5×2 建造選單</b>（電腦快捷鍵 <b>1–9、0</b>），每座塔最高可升至 3 級。',
       items: [
-        '<b>對空主力</b>：<b>箭塔</b>（高速火箭）、<b>風暴尖塔</b>（連鎖減速）、<b>寒冰方尖碑</b>（環形冰霜緩速）、<b>巨弩狙擊塔</b>、<b>熾日稜鏡塔</b>。',
-        '<b>範圍清群</b>：<b>重砲塔</b>（爆炸砲彈）、<b>烈焰熔爐</b>（拋射岩漿落地飛濺＋燃燒）、<b>星隕迫擊砲</b>（超遠連發火雨）。',
-        '<b>破甲與首領殺手</b>：<b>巨弩狙擊塔</b>（破甲巨箭＋塵土震波）、<b>劇毒煉金塔</b>（無視護甲毒殺剋回血）、<b>熾日稜鏡塔</b>（聚焦最高 2.8 倍傷害）。',
-        '<b>前線阻擋</b>：<b>守衛哨所</b>會派出步兵在道路上攔截並與敵人決鬥。',
+        '<b>對空主力</b>：箭塔、風暴尖塔（連鎖減速）、寒冰方尖碑（環形冰霜）、巨弩狙擊塔、熾日稜鏡塔。',
+        '<b>範圍清群</b>：重砲塔、烈焰熔爐（拋射岩漿飛濺＋燃燒）、星隕迫擊砲（連發火雨）。',
+        '<b>破甲／剋首領</b>：巨弩狙擊塔（塵土震波破甲）、劇毒煉金塔（毒殺剋回血）、熾日稜鏡塔（聚焦最高 2.8x）。',
+        '<b>前線阻擋</b>：守衛哨所派出步兵在道路上攔截敵人。',
       ],
     },
     {
       title: '小／中／大地圖與戰術強化',
       ico: '🗺️',
-      hero: '點擊左側 <b>「圖鑑選單 → 關卡」</b> 可自由切換 <b>小型 (1x)／中型 (2x)／大型 (4x)</b> 地圖，並可一鍵跳轉 10 大生態！',
+      hero: '左側 <b>「圖鑑選單 → 關卡」</b> 可隨時切換 <b>小型 (1x)／中型 (2x)／大型 (4x)</b> 與 10 大生態！',
       items: [
-        '<b>多路進攻與雙堡</b>：中型地圖有 2 個洞穴雙路來襲；大型地圖有 3 個洞穴、第 5 波<b>雙首領分路壓迫</b>，並會隨機出現「核心主堡」或「雙堡防衛」。',
-        '<b>戰術強化基座</b>：<span style="color:#8fc7ff">藍光高地基座</span>提供 <b>射程 +15%</b>，<span style="color:#ff9b59">橘光聚能基座</span>提供 <b>傷害 +15%</b>，務必優先搶佔！',
-        '<b>互動戰場小地圖</b>：中／大型地圖右下角會出現小地圖，點擊或拖曳即可直接瞬移視角。',
+        '<b>多路進攻與雙堡</b>：中圖 2 洞穴雙路來襲；大圖 3 洞穴、第 5 波<b>雙首領分路壓迫</b>，並隨機出現「核心主堡」或「雙堡防衛」。',
+        '<b>戰術強化基座</b>：<span style="color:#8fc7ff">藍光高地（射程+15%）</span>、<span style="color:#ff9b59">橘光聚能（傷害+15%）</span>。',
+        '<b>互動小地圖</b>：中／大地圖右下角會顯示小地圖，點擊或拖曳即可瞬移視角。',
       ],
     },
     {
       title: '出兵預警與操作小技巧',
       ico: '⚔️',
-      hero: '掌握波次節奏與視角操作，在手機與電腦上都能輕鬆指揮全場！',
+      hero: '掌握波次節奏與手勢操作，手機與電腦都能輕鬆指揮！',
       items: [
-        '<b>來襲預警與提前出兵</b>：波次倒數時，即將出兵的洞穴上方會閃爍 <b>「! 來襲」</b>；點擊上方倒數列（或按空白鍵）可<b>提前出兵賺取額外金幣</b>。',
-        '<b>手機觸控操作</b>：點基座建塔（再點一次確認）、單指拖曳移動視角、雙指縮放或雙擊放大。',
-        '<b>電腦快捷操作</b>：滾輪縮放、拖曳或 <b>WASD</b> 移動、<b>P</b> 暫停、<b>Tab</b> 切 1x–3x 倍速、<b>B</b> 開關左側圖鑑。',
-        '<b>隨時重看教學</b>：之後只要點擊畫面左側的 <b>「? 教學」</b> 按鈕，就能隨時再次打開本說明！',
+        '<b>來襲預警與提前出兵</b>：洞穴上方會閃爍 <b>「! 來襲」</b>；點上方波次列（或空白鍵）可<b>提前出兵賺額外金幣</b>。',
+        '<b>手機操作</b>：點基座建塔（再點一次確認）、單指拖曳視角、雙指或雙擊縮放。',
+        '<b>電腦操作</b>：滾輪縮放、拖曳或 <b>WASD</b> 移動、<b>P</b> 暫停、<b>Tab</b> 倍速、<b>B</b> 開關圖鑑。',
       ],
     },
   ];
 
   let root, stepEl, titleEl, bdEl, dotsEl, prevBtn, nextBtn, skipBtn;
-  let idx = 0, opened = false, forced = false, wasPaused = false;
+  let barEl, tbStep, tbMsg, tbProg, sideToggle;
+  let idx = 0, opened = false, forced = false, wasPaused = false, mode = 'intro';
+  let guide = 0; // 0=inactive, 1=click pad, 2=build tower, 3=upgrade tower, 4=open side menu
+  let targetPad = null, builtTower = null;
 
   function isOpen() { return opened; }
+  function isGuiding() { return guide > 0; }
+
+  function pickGuidePad() {
+    if (!G.B || !G.B.pads) return null;
+    const empties = G.B.pads.filter(p => !p.tower);
+    if (!empties.length) return null;
+    empties.sort((a, b) => Math.hypot(a.x - CAM.x, a.z - CAM.z) - Math.hypot(b.x - CAM.x, b.z - CAM.z));
+    return empties[0];
+  }
+
+  function targetWorld() {
+    if (guide === 1) {
+      if (!targetPad || targetPad.tower) targetPad = pickGuidePad();
+      if (targetPad) return { x: targetPad.x, y: targetPad.y + .4, z: targetPad.z, label: '點擊此基座' };
+    } else if (guide === 3 && builtTower && builtTower.alive) {
+      const ready = builtTower.state === 'active';
+      return { x: builtTower.x, y: builtTower.y + (builtTower.mounts ? Math.min(3.0, builtTower.mounts.top) : 2.2), z: builtTower.z, label: ready ? '點擊此塔升級' : '建造中…' };
+    }
+    return null;
+  }
+
+  function updateBar() {
+    if (!barEl) return;
+    if (sideToggle) sideToggle.classList.toggle('tut-pulse', guide === 4);
+    if (guide <= 0) { barEl.classList.remove('open'); return; }
+    barEl.classList.add('open');
+    tbStep.textContent = `實戰教學 · 步驟 ${guide} / 4`;
+    tbProg.style.width = (guide * 25) + '%';
+    if (guide === 1) {
+      tbMsg.innerHTML = '請點擊地圖上標示 <b>「點擊此基座」</b> 的發光基座（或任意空基座），開啟建造選單。';
+    } else if (guide === 2) {
+      tbMsg.innerHTML = UI.touch
+        ? '在建造選單中<b>點擊一種防禦塔</b>查看說明，<b>再點一次</b>即可建造！'
+        : '從建造選單中<b>點擊任意一種防禦塔</b>（或按鍵盤 <b>1–0</b>）完成建造！';
+    } else if (guide === 3) {
+      const ready = builtTower && builtTower.alive && builtTower.state === 'active';
+      tbMsg.innerHTML = ready
+        ? '太棒了！現在<b>點擊剛剛建好的防禦塔</b>，再按下 <b>「升級」</b> 強化它的威力！（已為你補足升級金幣）'
+        : '太棒了！防禦塔正在建造中… 完成後請<b>點擊它並按下「升級」</b>！';
+    } else if (guide === 4) {
+      tbMsg.innerHTML = '最後一步！點擊左側閃爍的 <b>「▸ 圖鑑選單」</b>，認識 10 大關卡、50 種怪物與小／中／大地圖切換！';
+    }
+  }
+
+  function startGuide() {
+    if (opened) { opened = false; forced = false; root.classList.remove('open'); }
+    if (typeof SIDE !== 'undefined' && SIDE.isOpen()) SIDE.close();
+    G.paused = false;
+    UI.setManual(true);
+    UI.closeMenu();
+    if (G.gold < 220) { G.gold = 220; UI.goldShown = G.gold; }
+    targetPad = pickGuidePad();
+    builtTower = null;
+    if (!targetPad) { finishGuide(); return; }
+    // Pan gently toward target pad so it's clearly visible on screen
+    camGrab(); CAM.mx = clamp(targetPad.x, -(BH - 1), BH - 1); CAM.mz = clamp(targetPad.z, -(BH - 1), BH - 1);
+    guide = 1;
+    updateBar();
+  }
+
+  function stopGuide(markDone = true) {
+    guide = 0; targetPad = null; builtTower = null;
+    updateBar();
+    if (markDone) { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
+  }
+
+  function finishGuide() {
+    stopGuide(true);
+    mode = 'done';
+    wasPaused = !!G.paused;
+    G.paused = true;
+    opened = true;
+    forced = false;
+    root.classList.add('open');
+    render();
+  }
+
+  function onPadMenu(m) {
+    if (guide === 1 && m && !m.tower) {
+      guide = 2;
+      updateBar();
+    }
+  }
+
+  function onBuild(t) {
+    if (guide === 1 || guide === 2) {
+      builtTower = t;
+      const upCost = t && t.def && t.def.cost[1] ? t.def.cost[1] : 150;
+      if (G.gold < upCost + 20) { G.gold = upCost + 20; UI.goldShown = G.gold; }
+      guide = 3;
+      updateBar();
+    }
+  }
+
+  function onUpgrade(t) {
+    if (guide === 3) {
+      guide = 4;
+      UI.closeMenu();
+      updateBar();
+    }
+  }
+
+  function onOpenSide() {
+    if (guide === 4) {
+      setTimeout(() => { if (guide === 4) finishGuide(); }, 450);
+    }
+  }
+
+  function tick() {
+    if (guide === 3 && builtTower && builtTower.alive && builtTower.state === 'active') updateBar();
+  }
 
   function render() {
+    if (mode === 'intro') {
+      stepEl.textContent = '首次遊玩 · 互動新手教學';
+      titleEl.textContent = '歡迎來到《餘燼守望》';
+      bdEl.innerHTML = `
+        <div class="tut-hero"><div class="tut-ico">🔥</div><div>守住後方的餘燼烽火，抵禦 <b>10 大風格關卡、50 種怪物</b> 的夜襲！</div></div>
+        <div class="tut-list">
+          <div class="tut-item"><b>實戰互動教學（約 20 秒）</b>：我會直接在戰場上帶你實際操作 4 個核心步驟：<b>點擊基座 → 建造防禦塔 → 升級強化 → 開啟戰地圖鑑</b>。</div>
+          <div class="tut-item">之後隨時可點左側 <b>「? 教學」</b> 按鈕重看說明或再次練習！</div>
+        </div>`;
+      dotsEl.innerHTML = '';
+      prevBtn.style.display = 'none';
+      skipBtn.style.display = '';
+      skipBtn.textContent = '略過教學';
+      nextBtn.textContent = '開始實戰教學 →';
+      return;
+    }
+    if (mode === 'done') {
+      stepEl.textContent = '實戰教學完成！';
+      titleEl.textContent = '你已經準備好守望烽火了！';
+      bdEl.innerHTML = `
+        <div class="tut-hero"><div class="tut-ico">🏆</div><div>恭喜完成所有基礎操作！現在你可以繼續親自指揮，或點右上角交給 <b>AI 指揮官</b> 自動戰鬥。</div></div>
+        <div class="tut-list">
+          <div class="tut-item"><b>隨時查閱說明</b>：點擊左側 <b>「? 教學」</b> 按鈕可觀看 4 頁完整攻略或再次體驗實戰教學。</div>
+          <div class="tut-item"><b>更多挑戰</b>：在左側 <b>「圖鑑選單 → 關卡」</b> 可切換 <b>小型／中型／大型地圖</b> 與全部 10 種風格生態！</div>
+        </div>`;
+      dotsEl.innerHTML = '';
+      prevBtn.style.display = '';
+      prevBtn.textContent = '看完整文字說明';
+      skipBtn.style.display = 'none';
+      nextBtn.textContent = '開始守望！';
+      return;
+    }
+    // mode === 'manual' (4-page reference guide)
     const p = PAGES[idx], total = PAGES.length, last = idx === total - 1;
-    stepEl.textContent = `新手教學 · ${idx + 1} / ${total}`;
+    stepEl.textContent = `玩法說明 · ${idx + 1} / ${total}`;
     titleEl.textContent = p.title;
     bdEl.innerHTML = `
       <div class="tut-hero"><div class="tut-ico">${p.ico}</div><div>${p.hero}</div></div>
+      ${idx === 0 ? `<div class="tut-item" style="margin-bottom:9px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-color:#8a6a3a"><span>想直接在戰場上跟著步驟操作一次？</span><button class="tut-btn pri" id="tut-replay" type="button" style="flex-shrink:0;padding:5px 10px">實戰教學</button></div>` : ''}
       <div class="tut-list">${p.items.map(t => `<div class="tut-item">${t}</div>`).join('')}</div>`;
     bdEl.scrollTop = 0;
     dotsEl.innerHTML = PAGES.map((_, i) => `<button class="tut-dot${i === idx ? ' on' : ''}" data-ti="${i}" type="button" aria-label="第 ${i + 1} 頁"></button>`).join('');
     prevBtn.style.display = idx > 0 ? '' : 'none';
+    prevBtn.textContent = '上一步';
     skipBtn.style.display = last ? 'none' : '';
-    nextBtn.textContent = last ? '開始守望！' : '下一步';
+    skipBtn.textContent = '關閉';
+    nextBtn.textContent = last ? '知道了' : '下一步';
   }
 
-  function open(page = 0, isForced = false) {
+  function open(page = 0, openMode = 'manual', isForced = false) {
     if (!root) return;
+    stopGuide(false);
     if (!opened) {
       wasPaused = !!G.paused;
       G.paused = true;
     }
     opened = true;
     forced = !!isForced;
+    mode = openMode;
     idx = clamp(page, 0, PAGES.length - 1);
     UI.closeMenu();
     root.classList.add('open');
@@ -6462,11 +6650,14 @@ const TUT = (() => {
   }
 
   function next() {
+    if (mode === 'intro') { startGuide(); return; }
+    if (mode === 'done') { close(); return; }
     if (idx < PAGES.length - 1) { idx++; render(); }
     else close();
   }
 
   function prev() {
+    if (mode === 'done') { mode = 'manual'; idx = 0; render(); return; }
     if (idx > 0) { idx--; render(); }
   }
 
@@ -6479,17 +6670,26 @@ const TUT = (() => {
     prevBtn = document.getElementById('tut-prev');
     nextBtn = document.getElementById('tut-next');
     skipBtn = document.getElementById('tut-skip');
+    barEl = document.getElementById('tut-bar');
+    tbStep = document.getElementById('tb-step');
+    tbMsg = document.getElementById('tb-msg');
+    tbProg = document.getElementById('tb-prog');
+    sideToggle = document.getElementById('side-toggle');
     if (!root) return;
 
     const btn = document.getElementById('tut-btn');
-    if (btn) btn.addEventListener('click', () => open(0, false));
+    if (btn) btn.addEventListener('click', () => open(0, 'manual', false));
     document.getElementById('tut-x').addEventListener('click', close);
     skipBtn.addEventListener('click', close);
     prevBtn.addEventListener('click', prev);
     nextBtn.addEventListener('click', next);
+    document.getElementById('tb-skip').addEventListener('click', () => stopGuide(true));
     dotsEl.addEventListener('click', e => {
       const d = e.target.closest('[data-ti]');
       if (d) { idx = +d.dataset.ti; render(); }
+    });
+    bdEl.addEventListener('click', e => {
+      if (e.target && e.target.id === 'tut-replay') startGuide();
     });
     root.addEventListener('click', e => {
       if (e.target === root && !forced) close();
@@ -6497,10 +6697,10 @@ const TUT = (() => {
 
     let seen = false;
     try { seen = localStorage.getItem(KEY) === '1'; } catch (e) {}
-    if (!seen && !HASH.manual && !HASH.ff) open(0, true);
+    if (!seen && !HASH.manual && !HASH.ff) open(0, 'intro', true);
   }
 
-  return { init, open, close, next, prev, isOpen };
+  return { init, open, close, next, prev, startGuide, isOpen, isGuiding, targetWorld, onPadMenu, onBuild, onUpgrade, onOpenSide, tick };
 })();
 
 const AU = (function () {

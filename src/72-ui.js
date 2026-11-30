@@ -40,7 +40,7 @@ const UI = (() => {
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, .6)); U.padMesh = mk(40, new THREE.Color(2.2, 1.7, .9));
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
-    const inSide = e => !!(e.target && e.target.closest && (e.target.closest('#side-ui') || e.target.closest('#tut-ui')));
+    const inSide = e => !!(e.target && e.target.closest && (e.target.closest('#side-ui') || e.target.closest('#tut-ui') || e.target.closest('#tut-bar')));
     window.addEventListener('pointerdown', e => {
       if (inSide(e)) return;
       const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false; U.moved = 0;
@@ -191,7 +191,9 @@ const UI = (() => {
       touchInput(); U.lastTap.t = -9;
       if (!h.tower && U.armed) { doBuild(h.pad, U.armed); return; }
       if (U.menu && U.menu.pad === h.pad) { U.menu = null; return; }
-      U.menu = { pad: h.pad, tower: h.tower, t: 0, focus: 0, sel: null, sellArm: false }; U.armed = null; sfx('uiHover', h.pad.x, h.pad.z, .9); buzz(6); return;
+      U.menu = { pad: h.pad, tower: h.tower, t: 0, focus: 0, sel: null, sellArm: false }; U.armed = null; sfx('uiHover', h.pad.x, h.pad.z, .9); buzz(6);
+      if (typeof TUT !== 'undefined') TUT.onPadMenu(U.menu);
+      return;
     }
     if (U.menu || U.armed) { U.menu = null; U.armed = null; U.lastTap.t = -9; return; }
     if (now - U.lastTap.t < 330 && Math.hypot(x - U.lastTap.x, y - U.lastTap.y) < 40 * (R.dpr || 1)) { U.lastTap.t = -9; if (CAM.man && CAM.mzoom > 1.3) camReset(); else camZoomTo(Math.max(1.9, (CAM.man ? CAM.mzoom : CAM.zoom) * 1.6), x, y); }
@@ -474,6 +476,19 @@ const UI = (() => {
       c.strokeRect(mx(CAM.x) - vw / 2, mz(CAM.z) - vh2 / 2, vw, vh2);
       c.restore();
     } else U.mmRect = null;
+    if (typeof TUT !== 'undefined' && TUT.isGuiding()) {
+      TUT.tick();
+      const twp = TUT.targetWorld();
+      if (twp && !U.menu) {
+        const p = proj(twp.x, twp.y, twp.z), bob = Math.sin(G.t * 6) * 5 * s, r = (12 + Math.sin(G.t * 5) * 3) * s;
+        c.strokeStyle = '#ffe2a0'; c.lineWidth = Math.max(2, 1.5 * s);
+        c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.stroke();
+        const lbl = '▼ ' + twp.label, wL = tw(lbl) + pad * 2, hL = LH + pad * 2 - 2 * s;
+        const bx = clamp(Math.round(p.x - wL / 2), 6 * s, W - wL - 6 * s), by = clamp(Math.round(p.y - r - hL - 4 * s + bob), (R.hudTop || 0) + 4 * s, H - hL - 28 * s);
+        plate(bx, by, wL, hL, { bd: '#ffe2a0', bg: 'rgba(32,24,10,0.94)' });
+        text(lbl, bx + wL / 2, by + pad - s, '#ffe2a0', { align: 'c' });
+      }
+    }
     if (HASH.fps) { text(R.fpsText || '', 6 * s + iL, Hb - 30 * s, COLR.ok, { outline: COLR.dark }); }
   }
   U.init = initUI; U.update = update; U.draw = draw;
