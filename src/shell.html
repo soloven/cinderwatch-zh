@@ -28,6 +28,33 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 #side-toggle .vtxt{writing-mode:vertical-rl;text-orientation:upright}
 #side-ui.open #side-toggle{left:min(372px,86vw)}
 #side-ui.open #side-toggle .arr{transform:rotate(180deg)}
+#tut-btn{position:fixed;left:0;top:calc(50% + 72px);pointer-events:auto;background:rgba(9,11,17,.92);color:#efe4cd;border:2px solid #5d4c35;border-left:none;border-radius:0 8px 8px 0;padding:8px 9px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:700 12px/1.15 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;box-shadow:2px 4px 14px rgba(0,0,0,.55);transition:left .22s ease,border-color .15s,background .15s}
+#tut-btn:hover{border-color:#e8b04a;background:rgba(24,27,38,.96);color:#ffe2a0}
+#tut-btn .q{font-size:14px;color:#e8b04a;line-height:1}
+#side-ui.open #tut-btn{left:min(372px,86vw)}
+#tut-ui{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,4,10,.76);backdrop-filter:blur(5px);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;color:#efe4cd}
+#tut-ui.open{display:flex}
+.tut-box{width:min(460px,94vw);max-height:88vh;background:rgba(11,14,22,.97);border:2px solid #8a6a3a;border-radius:12px;box-shadow:0 16px 48px rgba(0,0,0,.8),0 0 0 1px rgba(232,176,74,.18) inset;display:flex;flex-direction:column;overflow:hidden}
+.tut-hd{padding:14px 16px 12px;border-bottom:1px solid #352d22;background:linear-gradient(180deg,rgba(232,176,74,.13),transparent);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tut-kicker{font-size:11px;color:#e8b04a;font-weight:700;letter-spacing:.08em}
+.tut-title{font-size:17px;font-weight:700;color:#ffe2a0;margin-top:2px}
+.tut-bd{padding:14px 16px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;font-size:13px;line-height:1.65;color:#dfd4be}
+.tut-hero{display:flex;align-items:center;gap:12px;background:rgba(232,176,74,.08);border:1px solid #4c3e2b;border-radius:8px;padding:10px 12px;margin-bottom:12px}
+.tut-ico{font-size:28px;line-height:1;flex-shrink:0}
+.tut-list{display:flex;flex-direction:column;gap:8px}
+.tut-item{background:rgba(20,23,34,.92);border:1px solid #352f26;border-radius:7px;padding:8px 10px}
+.tut-item b{color:#e8b04a}
+.tut-ft{padding:11px 16px 13px;border-top:1px solid #352d22;background:rgba(8,10,16,.95);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tut-dots{display:flex;gap:6px;align-items:center}
+.tut-dot{width:8px;height:8px;border-radius:50%;background:#3f372c;cursor:pointer;border:none;padding:0;transition:background .15s,transform .15s}
+.tut-dot.on{background:#e8b04a;transform:scale(1.25)}
+.tut-acts{display:flex;gap:7px;align-items:center}
+.tut-btn{background:rgba(24,27,38,.95);color:#dfd4be;border:1px solid #5d4c35;border-radius:6px;padding:7px 12px;font:700 12px/1.2 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;cursor:pointer}
+.tut-btn:hover{border-color:#e8b04a;color:#ffe2a0}
+.tut-btn.pri{background:linear-gradient(180deg,#d89a38,#a86f22);color:#0b0d14;border-color:#ffe2a0}
+.tut-btn.pri:hover{filter:brightness(1.08)}
+.tut-btn.ghost{background:none;border-color:transparent;color:#a79e8a;padding:7px 8px}
+.tut-btn.ghost:hover{color:#efe4cd;border-color:transparent}
 #side-drawer{position:fixed;left:0;top:0;bottom:0;width:min(372px,86vw);background:rgba(9,11,17,.95);border-right:2px solid #5d4c35;box-shadow:6px 0 28px rgba(0,0,0,.72);transform:translateX(-100%);transition:transform .22s ease;pointer-events:auto;display:flex;flex-direction:column;backdrop-filter:blur(6px)}
 #side-ui.open #side-drawer{transform:translateX(0)}
 .sd-head{padding:14px 14px 10px;border-bottom:1px solid #352d22;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(232,176,74,.1),transparent)}
@@ -90,6 +117,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 <div id="safe"></div>
 <div id="side-ui">
   <button id="side-toggle" type="button" title="開啟或關閉左側戰地圖鑑 (B)"><span class="arr">▸</span><span class="vtxt">圖鑑選單</span></button>
+  <button id="tut-btn" type="button" title="觀看新手教學說明"><span class="q">?</span><span>教學</span></button>
   <aside id="side-drawer" aria-label="餘燼守望戰地圖鑑">
     <div class="sd-head">
       <div><div class="sd-title">餘燼守望 · 戰地圖鑑</div><div class="sd-sub" id="sd-sub">10 大生態 · 10 種防禦塔 · 50 種怪物</div></div>
@@ -104,6 +132,23 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     </nav>
     <div class="sd-body" id="sd-body"></div>
   </aside>
+</div>
+<div id="tut-ui" role="dialog" aria-modal="true" aria-label="新手教學">
+  <div class="tut-box">
+    <div class="tut-hd">
+      <div><div class="tut-kicker" id="tut-step">新手教學 · 1 / 4</div><div class="tut-title" id="tut-title">歡迎來到《餘燼守望》</div></div>
+      <button class="sd-close" id="tut-x" type="button" title="關閉 (Esc)">✕</button>
+    </div>
+    <div class="tut-bd" id="tut-bd"></div>
+    <div class="tut-ft">
+      <div class="tut-dots" id="tut-dots"></div>
+      <div class="tut-acts">
+        <button class="tut-btn ghost" id="tut-skip" type="button">略過</button>
+        <button class="tut-btn" id="tut-prev" type="button">上一步</button>
+        <button class="tut-btn pri" id="tut-next" type="button">下一步</button>
+      </div>
+    </div>
+  </div>
 </div>
 <div id="load">餘燼守望<br><small>正在點燃烽火</small></div>
 <script>/*__THREE__*/</script>

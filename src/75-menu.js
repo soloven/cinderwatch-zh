@@ -339,7 +339,11 @@ const SIDE = (() => {
       ['Esc', '關閉圖鑑或建塔選單'],
     ];
     return `
-      <div class="sd-h3" style="margin-top:0">鍵盤快捷鍵</div>
+      <div class="sd-card" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div class="sd-desc" style="margin:0">想再次查看開頭新手教學與完整玩法介紹？</div>
+        <button class="sd-btn" data-act="tut" type="button" style="flex-shrink:0">觀看教學</button>
+      </div>
+      <div class="sd-h3">鍵盤快捷鍵</div>
       <div class="sd-card">
         ${keys.map(([k, d]) => `<div class="sd-desc" style="margin:5px 0"><span class="sd-kbd">${k}</span>${d}</div>`).join('')}
       </div>
@@ -407,6 +411,7 @@ const SIDE = (() => {
         if (a.dataset.act === 'cmd') { UI.setManual(!UI.playerActive()); render(); }
         else if (a.dataset.act === 'pause') { G.paused = !G.paused; render(); }
         else if (a.dataset.act === 'cam') { camReset(); render(); }
+        else if (a.dataset.act === 'tut') { close(); if (typeof TUT !== 'undefined') TUT.open(0, false); }
       }
     });
 

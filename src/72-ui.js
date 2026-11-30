@@ -40,7 +40,7 @@ const UI = (() => {
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, .6)); U.padMesh = mk(40, new THREE.Color(2.2, 1.7, .9));
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
-    const inSide = e => !!(e.target && e.target.closest && e.target.closest('#side-ui'));
+    const inSide = e => !!(e.target && e.target.closest && (e.target.closest('#side-ui') || e.target.closest('#tut-ui')));
     window.addEventListener('pointerdown', e => {
       if (inSide(e)) return;
       const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false; U.moved = 0;
@@ -95,6 +95,12 @@ const UI = (() => {
     window.addEventListener('keydown', e => {
       const typing = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
       if (typing) { if (e.key === 'Escape') { e.target.blur(); if (typeof SIDE !== 'undefined' && SIDE.isOpen()) SIDE.close(); } return; }
+      if (typeof TUT !== 'undefined' && TUT.isOpen()) {
+        if (e.key === 'Escape') TUT.close();
+        else if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { TUT.next(); e.preventDefault(); }
+        else if (e.key === 'ArrowLeft') { TUT.prev(); e.preventDefault(); }
+        return;
+      }
       if (PAN[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }
       if (e.repeat) return; audioGesture(); U.keepAwake(); U.touch = false;
       const k = e.key;
