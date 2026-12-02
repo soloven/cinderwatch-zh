@@ -123,6 +123,7 @@ const SIDE = (() => {
     BIOMES.forEach((b, i) => {
       const info = BIO_INFO[b.key] || { theme: '', desc: '' };
       const isCur = b.key === curKey;
+      const clStars = (G.clearedBiomes && G.clearedBiomes[b.key]) || 0;
       const bosses = b.boss.map(k => MON[k] ? MON[k].name : k).join(' / ');
       const featured = Object.keys(b.mobs || {}).filter(k => b.mobs[k] >= 1.3 && MON[k]).map(k => MON[k].name);
       html += `
@@ -131,6 +132,7 @@ const SIDE = (() => {
             <div class="sd-name">
               <span>${i + 1}. ${esc(b.name)}</span>
               ${isCur ? '<span class="sd-badge b-amber">目前關卡</span>' : ''}
+              ${clStars ? `<span class="sd-badge b-ok">✓ ${'★'.repeat(clStars)}</span>` : ''}
             </div>
             <button class="sd-btn" data-jump="${i}" ${canJump ? '' : 'disabled'}>${isCur ? '重新開局' : '切換至此關'}</button>
           </div>

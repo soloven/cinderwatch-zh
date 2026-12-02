@@ -74,6 +74,30 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .tb-prog i{display:block;height:100%;background:linear-gradient(90deg,#c9682a,#ffe2a0);transition:width .25s ease}
 #side-toggle.tut-pulse{border-color:#ffe2a0!important;box-shadow:0 0 0 3px rgba(232,176,74,.45),0 0 22px rgba(255,190,80,.85)!important;animation:tutPulse 1s infinite alternate}
 @keyframes tutPulse{from{transform:translateY(-50%) scale(1)}to{transform:translateY(-50%) scale(1.07)}}
+#sum-ui{position:fixed;inset:0;z-index:38;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(2,4,10,.78);backdrop-filter:blur(6px);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;color:#efe4cd}
+#sum-ui.open{display:flex}
+.sum-box{width:min(480px,95vw);max-height:90vh;background:rgba(11,14,22,.97);border:2px solid #8a6a3a;border-radius:12px;box-shadow:0 18px 52px rgba(0,0,0,.85);display:flex;flex-direction:column;overflow:hidden}
+.sum-box.defeat{border-color:#a83828}
+.sum-hd{padding:14px 16px 12px;border-bottom:1px solid #352d22;background:linear-gradient(180deg,rgba(232,176,74,.16),transparent);text-align:center}
+.sum-box.defeat .sum-hd{background:linear-gradient(180deg,rgba(229,85,60,.18),transparent)}
+.sum-stars{font-size:24px;letter-spacing:6px;color:#ffe2a0;text-shadow:0 0 12px rgba(232,176,74,.7);margin-bottom:4px}
+.sum-title{font-size:19px;font-weight:700;color:#ffe2a0;letter-spacing:.06em}
+.sum-box.defeat .sum-title{color:#ff8a6b}
+.sum-sub{font-size:12px;color:#b8ae98;margin-top:3px}
+.sum-bd{padding:13px 16px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+.sum-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:11px}
+.sum-kpi{background:rgba(22,25,36,.94);border:1px solid #3c3428;border-radius:7px;padding:8px 6px;text-align:center}
+.sum-kpi b{display:block;font-size:16px;color:#e8b04a}
+.sum-kpi span{font-size:11px;color:#a79e8a}
+.sum-sec{font-size:12px;font-weight:700;color:#e8b04a;margin:10px 0 6px;letter-spacing:.05em}
+.sum-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sum-chip{background:rgba(20,24,35,.95);border:1px solid #3b3429;border-radius:6px;padding:4px 8px;font-size:12px;color:#efe4cd}
+.sum-chip.boss{border-color:#b84528;background:rgba(255,138,60,.14);color:#ffd2a0;font-weight:700}
+.sum-chip em{font-style:normal;color:#e8b04a;font-weight:700;margin-left:4px}
+.sum-mvp{background:rgba(232,176,74,.08);border:1px solid #59472e;border-radius:7px;padding:9px 11px;font-size:12px;line-height:1.55;color:#dfd4be}
+.sum-mvp b{color:#ffe2a0}
+.sum-ft{padding:11px 16px 13px;border-top:1px solid #352d22;background:rgba(8,10,16,.96);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sum-cd{font-size:11px;color:#a79e8a}
 #side-drawer{position:fixed;left:0;top:0;bottom:0;width:min(372px,86vw);background:rgba(9,11,17,.95);border-right:2px solid #5d4c35;box-shadow:6px 0 28px rgba(0,0,0,.72);transform:translateX(-100%);transition:transform .22s ease;pointer-events:auto;display:flex;flex-direction:column;backdrop-filter:blur(6px)}
 #side-ui.open #side-drawer{transform:translateX(0)}
 .sd-head{padding:14px 14px 10px;border-bottom:1px solid #352d22;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(232,176,74,.1),transparent)}
@@ -176,6 +200,23 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
   </div>
   <div class="tb-msg" id="tb-msg"></div>
   <div class="tb-prog"><i id="tb-prog" style="width:25%"></i></div>
+</div>
+<div id="sum-ui" role="dialog" aria-modal="true" aria-label="關卡結算回顧">
+  <div class="sum-box" id="sum-box">
+    <div class="sum-hd">
+      <div class="sum-stars" id="sum-stars"></div>
+      <div class="sum-title" id="sum-title">防線守住了！</div>
+      <div class="sum-sub" id="sum-sub"></div>
+    </div>
+    <div class="sum-bd" id="sum-bd"></div>
+    <div class="sum-ft">
+      <span class="sum-cd" id="sum-cd"></span>
+      <div class="tut-acts">
+        <button class="tut-btn" id="sum-replay" type="button">重玩本關</button>
+        <button class="tut-btn pri" id="sum-next" type="button">前往下一關 →</button>
+      </div>
+    </div>
+  </div>
 </div>
 <div id="load">餘燼守望<br><small>正在點燃烽火</small></div>
 <script>var THREE=(function(){/**
@@ -1334,7 +1375,7 @@ function tryStream(rng, road, allPolys) {
 
 function choosePads(rng, paths, keeps, stream, cfg) {
   const polys = paths.map(p => p.poly), bh = cfg.bh, gateZ = -bh + 6.6;
-  const cand = [], off = ROAD_HALF + 2.0;
+  const cand = [], off = ROAD_HALF + 1.7;
   for (let pi = 0; pi < paths.length; pi++) {
     const poly = paths[pi].poly, L = paths[pi].L;
     for (let s = 7.5; s < L - 4.0; s += 1.0) {
@@ -1343,20 +1384,25 @@ function choosePads(rng, paths, keeps, stream, cfg) {
       for (const side of [-1, 1]) {
         const x = poly[i][0] + nx * off * side, z = poly[i][1] + nz * off * side;
         if (Math.abs(x) > bh - 2.8 || Math.abs(z) > bh - 2.8) continue;
-        if (x < -bh + 6.8) continue;
-        if (cfg.caves >= 3 && x > bh - 6.8) continue;
-        if (keeps.some(kp => Math.abs(x - kp.x) < 6.6 && z < gateZ + 2.2)) continue;
+        if (x < -bh + 6.6) continue;
+        if (cfg.caves >= 3 && x > bh - 6.6) continue;
+        if (keeps.some(kp => Math.abs(x - kp.x) < 6.5 && z < gateZ + 2.2)) continue;
         if (z < gateZ - 1.2) continue;
         if (allPolysMinDist(polys, x, z)[0] < off - 0.25) continue;
-        if (stream && polyMinDist(stream.pts, x, z)[0] < 2.9) continue;
-        let cov = 0, lanes = 0;
+        if (stream && polyMinDist(stream.pts, x, z)[0] < 2.8) continue;
+        let cov = 0, covShort = 0, lanes = 0;
         for (let pj = 0; pj < polys.length; pj++) {
           let lc = 0;
-          for (let j = 0; j < polys[pj].length; j += 2) if (dist2(x, z, polys[pj][j][0], polys[pj][j][1]) < 42) lc += PATH_STEP * 2;
+          for (let j = 0; j < polys[pj].length; j += 2) {
+            const d2 = dist2(x, z, polys[pj][j][0], polys[pj][j][1]);
+            if (d2 < 42) lc += PATH_STEP * 2;
+            if (d2 < 23) covShort += PATH_STEP * 2;
+          }
           if (lc > 1.5) lanes++;
           cov += lc;
         }
-        cand.push({ x, z, s, pi, side, cov, lanes });
+        if (cov < 6.5 || covShort < 2.4) continue;
+        cand.push({ x, z, s, pi, side, cov, covShort, lanes });
       }
     }
   }
@@ -1413,9 +1459,23 @@ function genLayout(seed, sizeKey) {
       gate: { x: road.kx, z: -11.4 }, kx: road.kx, stream: stream.pts, cross: stream.cross, streamFront: stream.front, pads, mirrored: false,
     };
   }
+function validateMultiPaths(paths, bh) {
+  for (const pt of paths) {
+    const p = pt.poly;
+    for (let i = 4; i < p.length - 4; i++) {
+      if (Math.abs(p[i][0]) > bh - 2.2 || Math.abs(p[i][1]) > bh - 2.2) return false;
+      const a = Math.atan2(p[i][1] - p[i - 4][1], p[i][0] - p[i - 4][0]);
+      const b = Math.atan2(p[i + 4][1] - p[i][1], p[i + 4][0] - p[i][0]);
+      if (Math.abs(angDiff(a, b)) > 0.78) return false;
+    }
+  }
+  return true;
+}
+
   // Medium / Large multi-path layout
-  for (let attempt = 0; attempt < 60; attempt++) {
+  for (let attempt = 0; attempt < 90; attempt++) {
     const mp = buildMultiPaths(rng, cfg);
+    if (attempt < 65 && !validateMultiPaths(mp.paths, cfg.bh)) continue;
     const road0 = { poly: mp.paths[0].poly, L: mp.paths[0].L, kx: mp.kx };
     const stream = tryStream(rng, road0, mp.paths.map(p => p.poly));
     const pads = choosePads(rng, mp.paths, mp.keeps, stream, cfg);
@@ -1858,7 +1918,7 @@ function finalizeBoard(B) {
     const fm = new THREE.Mesh(g, MAT.fall); fm.renderOrder = 2; pc.mesh.add(fm);
   }
   for (const pt of B.paths) {
-    const n = pt.n, W = 14; pt.ax = new Float32Array(n); pt.az = new Float32Array(n);
+    const n = pt.n, W = 5; pt.ax = new Float32Array(n); pt.az = new Float32Array(n);
     for (let i = 0; i < n; i++) { const w = Math.min(W, i, n - 1 - i); let sx = 0, sz = 0; for (let k = -w; k <= w; k++) { sx += pt.px[i + k]; sz += pt.pz[i + k]; } pt.ax[i] = sx / (2 * w + 1); pt.az[i] = sz / (2 * w + 1); }
   }
   B.ax = B.paths[0].ax; B.az = B.paths[0].az;
@@ -3426,15 +3486,15 @@ const G = {
 };
 const TOWER = {
   archer: { name: '箭塔', short: '弓手', icon: 'archer', cost: [70, 90, 140], range: [6.2, 6.8, 7.4], dmg: [9, 11, 14], rate: [.85, .78, .7], n: [1, 2, 3], air: true, ground: true, light: [80, 105, 140], desc: ['快速發射火焰箭矢。', '可攻擊飛行敵人。'] },
-  bombard: { name: '重砲塔', short: '重砲', icon: 'bombard', cost: [120, 130, 190], range: [7.4, 8.0, 8.6], minRange: 2.3, dmg: [36, 60, 98], splash: [1.55, 1.8, 2.1], rate: [2.9, 2.7, 2.5], air: false, ground: true, light: [50, 62, 80], desc: ['緩慢發射範圍爆炸砲彈。', '僅能攻擊地面目標。'] },
+  bombard: { name: '重砲塔', short: '重砲', icon: 'bombard', cost: [120, 130, 190], range: [7.4, 8.0, 8.6], minRange: 1.4, dmg: [36, 60, 98], splash: [1.55, 1.8, 2.1], rate: [2.9, 2.7, 2.5], air: false, ground: true, light: [50, 62, 80], desc: ['緩慢發射範圍爆炸砲彈。', '僅能攻擊地面目標。'] },
   spire: { name: '風暴尖塔', short: '尖塔', icon: 'spire', cost: [110, 120, 180], range: [5.5, 6.0, 6.5], dmg: [17, 25, 35], jumps: [3, 4, 6], rate: [2.3, 2.1, 1.9], slow: [.36, .42, .48], slowT: [1.3, 1.5, 1.7], air: true, ground: true, light: [16, 20, 26], desc: ['連鎖閃電並使敵人減速。', '可攻擊飛行敵人。'] },
-  guard: { name: '守衛哨所', short: '守衛', icon: 'guard', cost: [80, 90, 150], range: [3.4, 3.7, 4.0], n: [2, 3, 3], hp: [62, 90, 135], dmg: [7, 10, 15], rate: [7, 6, 5], air: false, ground: true, light: [55, 70, 90], desc: ['派出步兵在道路上', '攔截並與敵人決鬥。'] },
+  guard: { name: '守衛哨所', short: '守衛', icon: 'guard', cost: [80, 90, 150], range: [4.0, 4.3, 4.6], n: [2, 3, 3], hp: [62, 90, 135], dmg: [7, 10, 15], rate: [7, 6, 5], air: false, ground: true, light: [55, 70, 90], desc: ['派出步兵在道路上', '攔截並與敵人決鬥。'] },
   frost: { name: '寒冰方尖碑', short: '寒冰', icon: 'frost', cost: [100, 115, 170], range: [4.8, 5.3, 5.9], dmg: [12, 19, 28], rate: [2.2, 2.0, 1.8], slow: [.46, .54, .62], slowT: [2.4, 2.8, 3.2], air: true, ground: true, light: [26, 36, 48], desc: ['釋放環形寒霜衝擊波。', '大範圍重度減速並可對空。'] },
   flame: { name: '烈焰熔爐', short: '熔爐', icon: 'flame', cost: [115, 130, 185], range: [4.8, 5.4, 6.0], dmg: [18, 28, 42], burn: [8, 13, 20], burnT: [2.8, 3.2, 3.8], rate: [1.25, 1.15, 1.05], splash: [1.75, 2.05, 2.35], air: false, ground: true, light: [90, 120, 155], desc: ['拋射熾熱熔岩團落地飛濺。', '造成範圍傷害與持續燃燒。'] },
   ballista: { name: '巨弩狙擊塔', short: '巨弩', icon: 'ballista', cost: [135, 155, 220], range: [9.6, 10.6, 11.8], dmg: [48, 78, 125], splash: [1.45, 1.75, 2.1], rate: [2.6, 2.4, 2.15], air: true, ground: true, light: [60, 78, 98], desc: ['超遠程破甲巨箭狙擊。', '命中炸起塵土造成範圍傷害。'] },
   venom: { name: '劇毒煉金塔', short: '劇毒', icon: 'venom', cost: [105, 120, 175], range: [6.4, 7.0, 7.6], dmg: [16, 25, 38], pois: [11, 18, 28], poisT: [4.0, 4.5, 5.2], splash: [1.75, 2.0, 2.3], rate: [2.4, 2.2, 2.0], air: false, ground: true, light: [34, 46, 60], desc: ['投擲腐蝕毒瓶產生毒霧。', '無視護甲毒殺並剋制回血。'] },
   sun: { name: '熾日稜鏡塔', short: '熾日', icon: 'sun', cost: [145, 165, 235], range: [6.0, 6.6, 7.2], dmg: [18, 28, 42], ramp: [2.2, 2.5, 2.8], rate: [.35, .35, .35], air: true, ground: true, light: [95, 125, 160], desc: ['持續發射黃金聚焦光束。', '鎖定越久傷害越高，剋首領。'] },
-  mortar: { name: '星隕迫擊砲', short: '迫擊砲', icon: 'mortar', cost: [160, 185, 260], range: [9.0, 9.8, 10.8], minRange: 2.8, dmg: [28, 44, 68], volley: [2, 3, 4], splash: [1.45, 1.65, 1.85], rate: [3.6, 3.4, 3.2], air: false, ground: true, light: [65, 85, 110], desc: ['超遠程多發連射火雨。', '連續轟炸地面敵群。'] },
+  mortar: { name: '星隕迫擊砲', short: '迫擊砲', icon: 'mortar', cost: [160, 185, 260], range: [9.0, 9.8, 10.8], minRange: 1.8, dmg: [28, 44, 68], volley: [2, 3, 4], splash: [1.45, 1.65, 1.85], rate: [3.6, 3.4, 3.2], air: false, ground: true, light: [65, 85, 110], desc: ['超遠程多發連射火雨。', '連續轟炸地面敵群。'] },
 };
 const TOWER_KINDS = ['archer', 'bombard', 'spire', 'guard', 'frost', 'flame', 'ballista', 'venom', 'sun', 'mortar'];
 
@@ -4260,7 +4320,8 @@ function blastAround(m, ex) {
 function killMonster(m, kind, dx, dz, tower) {
   const B = G.B, def = m.def, t = m.type, dth = def.death; if (tower) tower.kills++;
   if (def.boss) { m.dying = 1.9; m.hp = 0; m.foe = null; G.slowmo = 1.4; sfx('roar', m.x, m.z, 1, 1); return; }
-  G.slain++; G.waveKills++;
+  G.slain++; G.waveKills++; G.stageKills = (G.stageKills || 0) + 1;
+  if (G.stageByType) G.stageByType[t] = (G.stageByType[t] || 0) + 1;
   const ix = (dx || 0) * 2.2, iz = (dz || 0) * 2.2, up = kind === 'blast' ? 1.7 : 1, sc = m.scale;
   if (dth === 'bones') { shatter(e => rigMonster(e), m, [ix, 1.2 * up, iz], { spread: kind === 'blast' ? 2.6 : 1.5, up }); sfx('boneRattle', m.x, m.z, .8, rnd()); fxDust(m.x, m.y + .1, m.z, 3, .6, { a: .35 }); }
   else if (dth === 'fur') { shatter(e => rigMonster(e), m, [ix, 2.2 * up, iz], { spread: 1.2, life: .6 }); sfx('ratSqueal', m.x, m.z, .55, rnd()); fxDust(m.x, m.y + .1, m.z, 2, .4, { a: .3 }); }
@@ -4288,7 +4349,8 @@ function killMonster(m, kind, dx, dz, tower) {
   if (def.explode) blastAround(m, def.explode);
 }
 function finishBoss(m) {
-  G.slain++; G.waveKills++;
+  G.slain++; G.waveKills++; G.stageKills = (G.stageKills || 0) + 1;
+  if (G.stageByType) G.stageByType[m.type] = (G.stageByType[m.type] || 0) + 1;
   shatter(e => rigMonster(e), m, [0, 2.5, 0], { spread: 3.4, up: 1.5, life: 1.5, hold: .25 });
   fxDust(m.x, m.y + .2, m.z, 26, 2.4, { speed: 4.5, life: 1.6 }); fxExplosion(m.x, m.y + 1, m.z, .9); FX.shake = 1.2;
   FX.decals.add(G.B.heightAt, m.x, m.z, 2.6, .02, .017, .015, .8, 60);
@@ -4396,10 +4458,10 @@ function footmanThink(f, dt) {
   const rally = slotPos(f, _fp), rs = tw.pad.s;
   if (f.leave) { f.gone = true; f.alive = false; if (f.flame) { removeFlame(f.flame); f.flame = null; } fxDust(f.x, f.y + .3, f.z, 4, .6); return; }
   let m = f.target;
-  if (m && (m.dead || m.hp <= 0 || Math.hypot(m.x - rally.x, m.z - rally.z) > 3.6 || m.dying)) { if (m.foe === f) m.foe = null; m.men = Math.max(0, m.men - 1); m = f.target = null; }
+  if (m && (m.dead || m.hp <= 0 || Math.hypot(m.x - rally.x, m.z - rally.z) > 4.2 || m.dying)) { if (m.foe === f) m.foe = null; m.men = Math.max(0, m.men - 1); m = f.target = null; }
   if (!m && f.state !== 'march') {
     let best = null, bd = 1e9;
-    for (const q of G.mons) { if (q.dead || q.fly || q.hp <= 0 || !q.vis || q.dying || q.def.ghost) continue; if (Math.hypot(q.x - rally.x, q.z - rally.z) > 3.0) continue; const d = dist2(f.x, f.z, q.x, q.z) + q.men * 6; if (d < bd) { bd = d; best = q; } }
+    for (const q of G.mons) { if (q.dead || q.fly || q.hp <= 0 || !q.vis || q.dying || q.def.ghost) continue; if (Math.hypot(q.x - rally.x, q.z - rally.z) > 3.6) continue; const d = dist2(f.x, f.z, q.x, q.z) + q.men * 6; if (d < bd) { bd = d; best = q; } }
     if (best) { m = f.target = best; best.men++; }
   }
   if (m) {
@@ -4608,7 +4670,9 @@ function leak(m) {
 Object.assign(G, {
   press: 1, bountyMul: 1, dmgMul: 1, waveKills: 0, waveLeaks: 0, leaks: 0, leakTypes: {}, slowmo: 0, bossDown: false,
   queue: [], waveT: 0, nextIn: 0, nextCaves: [0], spawning: false, bossWave: false, bossAlive: false, k: 0, phaseT: 0, banner: null, started: false, timeScale: 1, trickle: 0, clearT: 0, paused: false, speed: 1, best: 0, seen: {},
+  stageKills: 0, stageByType: {}, stageStartT: 0, clearedBiomes: {},
 });
+try { const cb = JSON.parse(localStorage.getItem('cinderwatch.cleared') || '{}'); if (cb && typeof cb === 'object') G.clearedBiomes = cb; } catch (e) {}
 
 function waveNumber() { return G.level * 5 + (G.phase === 'rise' ? 1 : Math.max(1, G.k)); }
 const ROSTER = {
@@ -4632,9 +4696,6 @@ function waveMenu(k, level) {
 function bossType(alt = 0) { const b = G.B.bio.boss; return b[(Math.floor(G.level / BIOMES.length) + alt) % b.length]; }
 function pickNextCaves(nextK) {
   const n = G.B && G.B.caves ? G.B.caves.length : 1;
-  if (n <= 1) return [0];
-  if (nextK === 5 || nextK >= 3) return Array.from({ length: n }, (_, i) => i);
-  if (nextK === 1) return [0, 1].slice(0, n);
   return Array.from({ length: n }, (_, i) => i);
 }
 function buildWave(k, level) {
@@ -4709,10 +4770,14 @@ function updateWaves(dt) {
 }
 function callWaveEarly() { if (G.phase === 'play' && !G.spawning && !G.bossWave && G.nextIn > .4) { G.gold += Math.round(G.nextIn * 3); G.nextIn = .05; return true; } return false; }
 
-function padCoverage(pad, range, air) {
-  const B = G.B; let c = 0; const r2 = range * range;
+function padCoverage(pad, range, minRange = 0) {
+  const B = G.B; if (!B || !B.paths) return 0;
+  let c = 0; const r2 = range * range, m2 = minRange * minRange;
   for (const pt of B.paths) {
-    for (let i = 0; i < pt.n; i += 2) if (dist2(pad.x, pad.z, pt.px[i], pt.pz[i]) < r2) c += PATH_STEP * 2;
+    for (let i = 0; i < pt.n; i += 2) {
+      const d2 = dist2(pad.x, pad.z, pt.px[i], pt.pz[i]);
+      if (d2 < r2 && d2 >= m2) c += PATH_STEP * 2;
+    }
   }
   return c;
 }
@@ -4760,8 +4825,11 @@ function aiThink(dt) {
     if (kind === 'guard') need += swarm * .04 + (N >= 1 && cnt.guard === 0 ? .9 : 0);
     if (need <= 0) continue;
     for (const pad of empty) {
-      const cov = padCoverage(pad, def.range[0] * (pad.buff === 'range' ? 1.15 : 1)) / (def.range[0] * 2);
+      const rngEff = def.range[0] * (pad.buff === 'range' ? 1.15 : 1);
+      const covRaw = padCoverage(pad, rngEff, def.minRange || 0), cov = covRaw / (rngEff * 2);
+      if (covRaw < 2.2) continue;
       let sc = need * (.55 + cov * .5) * (pad.buff ? 1.22 : 1);
+      if ((kind === 'flame' || kind === 'frost' || kind === 'guard') && covRaw < 4.5) sc *= .45;
       const pt = (B.paths && B.paths[pad.pi || 0]) || B, rel = pad.s / pt.L;
       if (N < 2) sc *= 1 - Math.abs(rel - .42) * .9;
       sc *= 1 + gatePress * (rel - .5) * .8;
@@ -4794,9 +4862,22 @@ function aiThink(dt) {
 
 function setPhase(p) {
   G.phase = p; G.phaseT = 0;
-  if (p === 'clear') { G.advance = true; UI.banner('防線守住了', 3.2, false); UI.closeMenu(); }
-  if (p === 'defeat') { UI.banner('烽火已熄滅', 4.2, true); UI.closeMenu(); sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2); fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, .8); for (let i = 0; i < 14; i++) fxSmoke(G.B.beacon.x + rr(-.4, .4), G.B.beacon.y + rr(0, 1), G.B.beacon.z + rr(-.4, .4), rr(-.3, .3), rr(.8, 2), rr(-.3, .3), rr(2, 4), 1, 2, .2, .2, .22, .6, { drag: .5, rise: .2 }); }
-  if (p === 'crumble') startCrumble();
+  if (p === 'clear') {
+    G.advance = true; UI.banner('防線守住了', 3.2, false); UI.closeMenu();
+    const key = G.B && G.B.bio ? G.B.bio.key : '';
+    const ratio = G.lives / (G.maxLives || 20), stars = ratio >= .999 ? 3 : ratio >= .6 ? 2 : 1;
+    if (key) {
+      G.clearedBiomes[key] = Math.max(G.clearedBiomes[key] || 0, stars);
+      try { localStorage.setItem('cinderwatch.cleared', JSON.stringify(G.clearedBiomes)); } catch (e) {}
+    }
+    if (window.cwTrack) window.cwTrack('stage_clear', { biome: key, map_size: MAP_SIZE, stars, kills: G.stageKills || 0, time_sec: Math.round(G.t - (G.stageStartT || 0)) });
+    if (typeof SUMMARY !== 'undefined') SUMMARY.show('clear', stars);
+  }
+  if (p === 'defeat') {
+    UI.banner('烽火已熄滅', 4.2, true); UI.closeMenu(); sfx('beaconOut', G.B.beacon.x, G.B.beacon.z, 1.2); fxEmbers(G.B.beacon.x, G.B.beacon.y, G.B.beacon.z, 60, .8); for (let i = 0; i < 14; i++) fxSmoke(G.B.beacon.x + rr(-.4, .4), G.B.beacon.y + rr(0, 1), G.B.beacon.z + rr(-.4, .4), rr(-.3, .3), rr(.8, 2), rr(-.3, .3), rr(2, 4), 1, 2, .2, .2, .22, .6, { drag: .5, rise: .2 });
+    if (typeof SUMMARY !== 'undefined') SUMMARY.show('defeat', 0);
+  }
+  if (p === 'crumble') { if (typeof SUMMARY !== 'undefined') SUMMARY.hide(); startCrumble(); }
   if (p === 'rise') startRise();
 }
 function startCrumble() {
@@ -4840,7 +4921,7 @@ function activateBoard(B, lit) {
 }
 function beginBattle(first) {
   const B = G.B, cfg = B.cfg || getMapCfg();
-  G.maxLives = cfg.lives; G.lives = G.maxLives; G.gold = cfg.gold + 80 * G.level; G.bountyMul = 1 + .18 * G.level; G.dmgMul = 1.55 + .2 * G.level; G.press = lerp(G.press, 1, .5); UI.goldShown = G.gold; G.k = 0; G.leaks = 0; G.leakTypes = {}; G.spawning = false; G.bossWave = false; G.nextIn = first ? .9 : 1.6; G.nextCaves = pickNextCaves(1); G.queue = []; AI.think = .15; AI.wait = 0;
+  G.maxLives = cfg.lives; G.lives = G.maxLives; G.gold = cfg.gold + 80 * G.level; G.bountyMul = 1 + .18 * G.level; G.dmgMul = 1.55 + .2 * G.level; G.press = lerp(G.press, 1, .5); UI.goldShown = G.gold; G.k = 0; G.leaks = 0; G.leakTypes = {}; G.stageKills = 0; G.stageByType = {}; G.stageStartT = G.t; G.spawning = false; G.bossWave = false; G.nextIn = first ? .9 : 1.6; G.nextCaves = pickNextCaves(1); G.queue = []; AI.think = .15; AI.wait = 0;
   const n = 4 + Math.min(3, G.level);
   for (let pi = 0; pi < B.paths.length; pi++) {
     const cv = B.caves[pi] || B.cave, cnt = pi === 0 ? n : Math.max(2, n - 1);
@@ -4856,10 +4937,10 @@ function updatePhase(dt) {
   LT.beaconLevel = damp(LT.beaconLevel, G.lives / G.maxLives, 3, dt);
   if (B.beaconFlames) for (const f of B.beaconFlames) { const lv = LT.beaconLevel; f.on = LT.beaconOn; f.size = 2.35 * (.42 + .58 * lv) * (1 - .32 * LT.beaconGutter); f.embers = 1 + 2 * lv + 6 * LT.beaconGutter; }
   for (let i = (B.beaconFlames ? B.beaconFlames.length : 1); i < B.flames.length; i++) B.flames[i].on = LT.beaconOn;
-  if (G.phase === 'clear') { if (t > 2.6) setPhase('crumble'); }
+  if (G.phase === 'clear') { if (typeof SUMMARY === 'undefined' && t > 2.6) setPhase('crumble'); }
   else if (G.phase === 'defeat') {
     for (const tw of G.towers) { tw.em.on = damp(tw.em.on, 0, 1.5 + tw.idx * .15, dt); if (tw.flame) tw.flame.on = tw.em.on; if (tw.flame2) tw.flame2.on = tw.em.on; }
-    if (t > 4.4) { G.level = 0; G.press = Math.max(.8, G.press * .85); G.run++; setPhase('crumble'); }
+    if (typeof SUMMARY === 'undefined' && t > 4.4) { G.level = 0; G.press = Math.max(.8, G.press * .85); G.run++; setPhase('crumble'); }
   } else if (G.phase === 'crumble') {
     let done = true;
     for (const p of B.pieces) {
@@ -5542,7 +5623,7 @@ const UI = (() => {
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, .6)); U.padMesh = mk(40, new THREE.Color(2.2, 1.7, .9));
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
-    const inSide = e => !!(e.target && e.target.closest && (e.target.closest('#side-ui') || e.target.closest('#tut-ui') || e.target.closest('#tut-bar')));
+    const inSide = e => !!(e.target && e.target.closest && (e.target.closest('#side-ui') || e.target.closest('#tut-ui') || e.target.closest('#tut-bar') || e.target.closest('#sum-ui')));
     window.addEventListener('pointerdown', e => {
       if (inSide(e)) return;
       const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false; U.moved = 0;
@@ -5885,7 +5966,12 @@ const UI = (() => {
       if (!m.tower) {
         const cols = 5, rows = Math.ceil(TOWER_KINDS.length / cols), bwid = 28 * s, bh = 31 * s, gapb = 2 * s, rowW = cols * bwid + (cols - 1) * gapb, gridH = rows * bh + (rows - 1) * gapb;
         let lit = null; const fk = U.gp.active ? TOWER_KINDS[m.focus % TOWER_KINDS.length] : null;
-        const lines = k => k ? [TOWER[k].name].concat(TOWER[k].desc) : tch ? ['選擇防禦塔', '點擊一次查看功能，', '再次點擊即可建造。'] : ['選擇防禦塔', '滑鼠移上或按 1 至 0', '查看各防禦塔的功能。'];
+        const padRating = k => {
+          const d = TOWER[k], rngEff = d.range[0] * (m.pad.buff === 'range' ? 1.15 : 1);
+          const cov = padCoverage(m.pad, rngEff, d.minRange || 0);
+          return cov >= rngEff * 1.65 ? ' · ★絕佳位置' : cov >= rngEff * .95 ? ' · 位置良好' : ' · 覆蓋偏短';
+        };
+        const lines = k => k ? [TOWER[k].name + padRating(k)].concat(TOWER[k].desc) : tch ? ['選擇防禦塔', '點擊一次查看功能，', '再次點擊即可建造。'] : ['選擇防禦塔', '滑鼠移上或按 1 至 0', '查看各防禦塔的功能。'];
         let textW = tw('再次點擊以建造'); for (const k of [null].concat(TOWER_KINDS)) for (const l of lines(k)) textW = Math.max(textW, tw(l));
         const wP = Math.max(rowW, textW) + mp * 2, hP = mp * 2 + LH + 3 * s + gridH + 4 * s + LH * 3 + 2 * s + (tch ? LH + s : 0), [px, py] = place(wP, hP);
         U.menuRect = { x: px, y: py, w: wP, h: hP };
@@ -6122,6 +6208,7 @@ const SIDE = (() => {
     BIOMES.forEach((b, i) => {
       const info = BIO_INFO[b.key] || { theme: '', desc: '' };
       const isCur = b.key === curKey;
+      const clStars = (G.clearedBiomes && G.clearedBiomes[b.key]) || 0;
       const bosses = b.boss.map(k => MON[k] ? MON[k].name : k).join(' / ');
       const featured = Object.keys(b.mobs || {}).filter(k => b.mobs[k] >= 1.3 && MON[k]).map(k => MON[k].name);
       html += `
@@ -6130,6 +6217,7 @@ const SIDE = (() => {
             <div class="sd-name">
               <span>${i + 1}. ${esc(b.name)}</span>
               ${isCur ? '<span class="sd-badge b-amber">目前關卡</span>' : ''}
+              ${clStars ? `<span class="sd-badge b-ok">✓ ${'★'.repeat(clStars)}</span>` : ''}
             </div>
             <button class="sd-btn" data-jump="${i}" ${canJump ? '' : 'disabled'}>${isCur ? '重新開局' : '切換至此關'}</button>
           </div>
@@ -6720,6 +6808,151 @@ const TUT = (() => {
   }
 
   return { init, open, close, next, prev, startGuide, isOpen, isGuiding, targetWorld, onPadMenu, onBuild, onUpgrade, onOpenSide, tick };
+})();
+
+const SUMMARY = (() => {
+  let root, box, starsEl, titleEl, subEl, bdEl, cdEl, replayBtn, nextBtn;
+  let open = false, kind = 'clear', timer = null, autoSec = 0;
+
+  function isOpen() { return open; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.round(sec));
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function clearAuto() {
+    if (timer) { clearInterval(timer); timer = null; }
+    autoSec = 0;
+    if (cdEl) cdEl.textContent = '';
+  }
+
+  function proceed(replay) {
+    if (!open) return;
+    hide();
+    if (kind === 'defeat') {
+      G.level = 0; G.press = Math.max(.8, G.press * .85); G.run++;
+      setPhase('crumble');
+    } else if (replay) {
+      G.advance = false;
+      G.boardIndex = Math.max(0, G.boardIndex - 1);
+      setPhase('crumble');
+    } else {
+      G.advance = true;
+      setPhase('crumble');
+    }
+  }
+
+  function show(k, stars) {
+    if (!root) return;
+    clearAuto();
+    kind = k;
+    open = true;
+    const B = G.B, bioName = B && B.bio ? B.bio.name : '戰場', cfg = (B && B.cfg) || getMapCfg();
+    const dur = G.t - (G.stageStartT || 0);
+    const stageKills = G.stageKills || 0;
+    const aliveTowers = G.towers.filter(t => t.alive);
+    const totalDmg = Math.round(aliveTowers.reduce((a, t) => a + (t.dealt || 0), 0));
+
+    box.classList.toggle('defeat', k === 'defeat');
+    if (k === 'clear') {
+      starsEl.style.display = '';
+      starsEl.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+      const rank = stars === 3 ? '完美守望！' : stars === 2 ? '穩健過關！' : '險勝守住！';
+      titleEl.textContent = `第 ${G.level + 1} 關通關 · ${rank}`;
+      subEl.textContent = `${bioName}（${cfg.label}${B && B.dualKeep ? ' · 雙堡防衛' : ''}）· 完成第 ${waveNumber()} 波`;
+      replayBtn.style.display = '';
+      nextBtn.textContent = '前往下一關 →';
+    } else {
+      starsEl.style.display = 'none';
+      titleEl.textContent = '烽火已熄滅';
+      subEl.textContent = `${bioName}（${cfg.label}）· 堅持至第 ${waveNumber()} 波${waveNumber() >= G.best && G.best > 1 ? '（新紀錄！）' : ''}`;
+      replayBtn.style.display = 'none';
+      nextBtn.textContent = '重新挑戰 →';
+    }
+
+    // Slain breakdown
+    const byType = G.stageByType || {};
+    const entries = Object.keys(byType).filter(t => byType[t] > 0 && MON[t]).map(t => ({ t, n: byType[t], d: MON[t] }));
+    const bosses = entries.filter(e => e.d.boss).sort((a, b) => b.n - a.n);
+    const regulars = entries.filter(e => !e.d.boss).sort((a, b) => b.n - a.n).slice(0, 6);
+
+    // MVP towers
+    const byDmg = aliveTowers.slice().sort((a, b) => (b.dealt || 0) - (a.dealt || 0));
+    const byKills = aliveTowers.slice().sort((a, b) => (b.kills || 0) - (a.kills || 0));
+    const mvpD = byDmg[0], mvpK = byKills[0];
+    const mvpPct = mvpD && totalDmg > 0 ? Math.round((mvpD.dealt || 0) / totalDmg * 100) : 0;
+
+    let html = `
+      <div class="sum-grid">
+        <div class="sum-kpi"><b>${stageKills}</b><span>本關擊殺</span></div>
+        <div class="sum-kpi"><b>${G.lives} / ${G.maxLives}</b><span>剩餘烽火</span></div>
+        <div class="sum-kpi"><b>${fmtTime(dur)}</b><span>本關耗時</span></div>
+        <div class="sum-kpi"><b>${G.slain}</b><span>累積總擊殺</span></div>
+        <div class="sum-kpi"><b>${totalDmg}</b><span>總輸出傷害</span></div>
+        <div class="sum-kpi"><b>${G.leaks}</b><span>本關漏怪</span></div>
+      </div>`;
+
+    if (bosses.length || regulars.length) {
+      html += `<div class="sum-sec">本關擊殺怪物回顧</div><div class="sum-chips">`;
+      for (const b of bosses) html += `<span class="sum-chip boss">👑 ${esc(b.d.name)}<em>×${b.n}</em></span>`;
+      for (const r of regulars) html += `<span class="sum-chip">${esc(r.d.name)}<em>×${r.n}</em></span>`;
+      html += `</div>`;
+    }
+
+    if (mvpD) {
+      html += `
+        <div class="sum-sec">本關 MVP 防禦塔</div>
+        <div class="sum-mvp">
+          <div>🔥 <b>傷害王</b>：${esc(mvpD.def.name)}（${'★'.repeat(mvpD.lvl + 1)}）— 輸出 <b>${Math.round(mvpD.dealt || 0)}</b>（佔全場 ${mvpPct}%）</div>
+          ${mvpK ? `<div>⚔️ <b>擊殺王</b>：${esc(mvpK.def.name)}（${'★'.repeat(mvpK.lvl + 1)}）— 擊殺 <b>${mvpK.kills || 0}</b> 隻</div>` : ''}
+        </div>`;
+    }
+
+    bdEl.innerHTML = html;
+    bdEl.scrollTop = 0;
+    root.classList.add('open');
+
+    // Auto-countdown only when AI Commander is in charge so hands-free mode keeps flowing
+    if (!UI.playerActive()) {
+      autoSec = 8;
+      cdEl.textContent = `AI 觀賞模式：${autoSec} 秒後自動繼續（點此暫停）`;
+      timer = setInterval(() => {
+        autoSec--;
+        if (autoSec <= 0) { clearAuto(); proceed(false); }
+        else cdEl.textContent = `AI 觀賞模式：${autoSec} 秒後自動繼續（點此暫停）`;
+      }, 1000);
+    } else {
+      cdEl.textContent = k === 'clear' ? '點擊按鈕進入下一關或重玩本關' : '點擊按鈕重新挑戰';
+    }
+  }
+
+  function hide() {
+    clearAuto();
+    open = false;
+    if (root) root.classList.remove('open');
+  }
+
+  function init() {
+    root = document.getElementById('sum-ui');
+    box = document.getElementById('sum-box');
+    starsEl = document.getElementById('sum-stars');
+    titleEl = document.getElementById('sum-title');
+    subEl = document.getElementById('sum-sub');
+    bdEl = document.getElementById('sum-bd');
+    cdEl = document.getElementById('sum-cd');
+    replayBtn = document.getElementById('sum-replay');
+    nextBtn = document.getElementById('sum-next');
+    if (!root) return;
+
+    nextBtn.addEventListener('click', () => proceed(false));
+    replayBtn.addEventListener('click', () => proceed(true));
+    cdEl.style.cursor = 'pointer';
+    cdEl.addEventListener('click', () => { if (timer) { clearAuto(); cdEl.textContent = '已暫停自動倒數，請點擊右側按鈕繼續'; } });
+  }
+
+  return { init, show, hide, isOpen, proceed };
 })();
 
 const AU = (function () {
@@ -7513,6 +7746,7 @@ function boot() {
   R.scene.add(B.group); activateBoard(B, true);
   beginBattle(true);
   SIDE.init();
+  SUMMARY.init();
   TUT.init();
   window.addEventListener('resize', resizeRenderer);
   window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120));

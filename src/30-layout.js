@@ -279,7 +279,7 @@ function tryStream(rng, road, allPolys) {
 
 function choosePads(rng, paths, keeps, stream, cfg) {
   const polys = paths.map(p => p.poly), bh = cfg.bh, gateZ = -bh + 6.6;
-  const cand = [], off = ROAD_HALF + 2.0;
+  const cand = [], off = ROAD_HALF + 1.7;
   for (let pi = 0; pi < paths.length; pi++) {
     const poly = paths[pi].poly, L = paths[pi].L;
     for (let s = 7.5; s < L - 4.0; s += 1.0) {
@@ -288,20 +288,25 @@ function choosePads(rng, paths, keeps, stream, cfg) {
       for (const side of [-1, 1]) {
         const x = poly[i][0] + nx * off * side, z = poly[i][1] + nz * off * side;
         if (Math.abs(x) > bh - 2.8 || Math.abs(z) > bh - 2.8) continue;
-        if (x < -bh + 6.8) continue;
-        if (cfg.caves >= 3 && x > bh - 6.8) continue;
-        if (keeps.some(kp => Math.abs(x - kp.x) < 6.6 && z < gateZ + 2.2)) continue;
+        if (x < -bh + 6.6) continue;
+        if (cfg.caves >= 3 && x > bh - 6.6) continue;
+        if (keeps.some(kp => Math.abs(x - kp.x) < 6.5 && z < gateZ + 2.2)) continue;
         if (z < gateZ - 1.2) continue;
         if (allPolysMinDist(polys, x, z)[0] < off - 0.25) continue;
-        if (stream && polyMinDist(stream.pts, x, z)[0] < 2.9) continue;
-        let cov = 0, lanes = 0;
+        if (stream && polyMinDist(stream.pts, x, z)[0] < 2.8) continue;
+        let cov = 0, covShort = 0, lanes = 0;
         for (let pj = 0; pj < polys.length; pj++) {
           let lc = 0;
-          for (let j = 0; j < polys[pj].length; j += 2) if (dist2(x, z, polys[pj][j][0], polys[pj][j][1]) < 42) lc += PATH_STEP * 2;
+          for (let j = 0; j < polys[pj].length; j += 2) {
+            const d2 = dist2(x, z, polys[pj][j][0], polys[pj][j][1]);
+            if (d2 < 42) lc += PATH_STEP * 2;
+            if (d2 < 23) covShort += PATH_STEP * 2;
+          }
           if (lc > 1.5) lanes++;
           cov += lc;
         }
-        cand.push({ x, z, s, pi, side, cov, lanes });
+        if (cov < 6.5 || covShort < 2.4) continue;
+        cand.push({ x, z, s, pi, side, cov, covShort, lanes });
       }
     }
   }
@@ -358,9 +363,23 @@ function genLayout(seed, sizeKey) {
       gate: { x: road.kx, z: -11.4 }, kx: road.kx, stream: stream.pts, cross: stream.cross, streamFront: stream.front, pads, mirrored: false,
     };
   }
+function validateMultiPaths(paths, bh) {
+  for (const pt of paths) {
+    const p = pt.poly;
+    for (let i = 4; i < p.length - 4; i++) {
+      if (Math.abs(p[i][0]) > bh - 2.2 || Math.abs(p[i][1]) > bh - 2.2) return false;
+      const a = Math.atan2(p[i][1] - p[i - 4][1], p[i][0] - p[i - 4][0]);
+      const b = Math.atan2(p[i + 4][1] - p[i][1], p[i + 4][0] - p[i][0]);
+      if (Math.abs(angDiff(a, b)) > 0.78) return false;
+    }
+  }
+  return true;
+}
+
   // Medium / Large multi-path layout
-  for (let attempt = 0; attempt < 60; attempt++) {
+  for (let attempt = 0; attempt < 90; attempt++) {
     const mp = buildMultiPaths(rng, cfg);
+    if (attempt < 65 && !validateMultiPaths(mp.paths, cfg.bh)) continue;
     const road0 = { poly: mp.paths[0].poly, L: mp.paths[0].L, kx: mp.kx };
     const stream = tryStream(rng, road0, mp.paths.map(p => p.poly));
     const pads = choosePads(rng, mp.paths, mp.keeps, stream, cfg);

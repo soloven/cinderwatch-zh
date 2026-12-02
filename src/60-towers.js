@@ -5,15 +5,15 @@ const G = {
 };
 const TOWER = {
   archer: { name: '箭塔', short: '弓手', icon: 'archer', cost: [70, 90, 140], range: [6.2, 6.8, 7.4], dmg: [9, 11, 14], rate: [.85, .78, .7], n: [1, 2, 3], air: true, ground: true, light: [80, 105, 140], desc: ['快速發射火焰箭矢。', '可攻擊飛行敵人。'] },
-  bombard: { name: '重砲塔', short: '重砲', icon: 'bombard', cost: [120, 130, 190], range: [7.4, 8.0, 8.6], minRange: 2.3, dmg: [36, 60, 98], splash: [1.55, 1.8, 2.1], rate: [2.9, 2.7, 2.5], air: false, ground: true, light: [50, 62, 80], desc: ['緩慢發射範圍爆炸砲彈。', '僅能攻擊地面目標。'] },
+  bombard: { name: '重砲塔', short: '重砲', icon: 'bombard', cost: [120, 130, 190], range: [7.4, 8.0, 8.6], minRange: 1.4, dmg: [36, 60, 98], splash: [1.55, 1.8, 2.1], rate: [2.9, 2.7, 2.5], air: false, ground: true, light: [50, 62, 80], desc: ['緩慢發射範圍爆炸砲彈。', '僅能攻擊地面目標。'] },
   spire: { name: '風暴尖塔', short: '尖塔', icon: 'spire', cost: [110, 120, 180], range: [5.5, 6.0, 6.5], dmg: [17, 25, 35], jumps: [3, 4, 6], rate: [2.3, 2.1, 1.9], slow: [.36, .42, .48], slowT: [1.3, 1.5, 1.7], air: true, ground: true, light: [16, 20, 26], desc: ['連鎖閃電並使敵人減速。', '可攻擊飛行敵人。'] },
-  guard: { name: '守衛哨所', short: '守衛', icon: 'guard', cost: [80, 90, 150], range: [3.4, 3.7, 4.0], n: [2, 3, 3], hp: [62, 90, 135], dmg: [7, 10, 15], rate: [7, 6, 5], air: false, ground: true, light: [55, 70, 90], desc: ['派出步兵在道路上', '攔截並與敵人決鬥。'] },
+  guard: { name: '守衛哨所', short: '守衛', icon: 'guard', cost: [80, 90, 150], range: [4.0, 4.3, 4.6], n: [2, 3, 3], hp: [62, 90, 135], dmg: [7, 10, 15], rate: [7, 6, 5], air: false, ground: true, light: [55, 70, 90], desc: ['派出步兵在道路上', '攔截並與敵人決鬥。'] },
   frost: { name: '寒冰方尖碑', short: '寒冰', icon: 'frost', cost: [100, 115, 170], range: [4.8, 5.3, 5.9], dmg: [12, 19, 28], rate: [2.2, 2.0, 1.8], slow: [.46, .54, .62], slowT: [2.4, 2.8, 3.2], air: true, ground: true, light: [26, 36, 48], desc: ['釋放環形寒霜衝擊波。', '大範圍重度減速並可對空。'] },
   flame: { name: '烈焰熔爐', short: '熔爐', icon: 'flame', cost: [115, 130, 185], range: [4.8, 5.4, 6.0], dmg: [18, 28, 42], burn: [8, 13, 20], burnT: [2.8, 3.2, 3.8], rate: [1.25, 1.15, 1.05], splash: [1.75, 2.05, 2.35], air: false, ground: true, light: [90, 120, 155], desc: ['拋射熾熱熔岩團落地飛濺。', '造成範圍傷害與持續燃燒。'] },
   ballista: { name: '巨弩狙擊塔', short: '巨弩', icon: 'ballista', cost: [135, 155, 220], range: [9.6, 10.6, 11.8], dmg: [48, 78, 125], splash: [1.45, 1.75, 2.1], rate: [2.6, 2.4, 2.15], air: true, ground: true, light: [60, 78, 98], desc: ['超遠程破甲巨箭狙擊。', '命中炸起塵土造成範圍傷害。'] },
   venom: { name: '劇毒煉金塔', short: '劇毒', icon: 'venom', cost: [105, 120, 175], range: [6.4, 7.0, 7.6], dmg: [16, 25, 38], pois: [11, 18, 28], poisT: [4.0, 4.5, 5.2], splash: [1.75, 2.0, 2.3], rate: [2.4, 2.2, 2.0], air: false, ground: true, light: [34, 46, 60], desc: ['投擲腐蝕毒瓶產生毒霧。', '無視護甲毒殺並剋制回血。'] },
   sun: { name: '熾日稜鏡塔', short: '熾日', icon: 'sun', cost: [145, 165, 235], range: [6.0, 6.6, 7.2], dmg: [18, 28, 42], ramp: [2.2, 2.5, 2.8], rate: [.35, .35, .35], air: true, ground: true, light: [95, 125, 160], desc: ['持續發射黃金聚焦光束。', '鎖定越久傷害越高，剋首領。'] },
-  mortar: { name: '星隕迫擊砲', short: '迫擊砲', icon: 'mortar', cost: [160, 185, 260], range: [9.0, 9.8, 10.8], minRange: 2.8, dmg: [28, 44, 68], volley: [2, 3, 4], splash: [1.45, 1.65, 1.85], rate: [3.6, 3.4, 3.2], air: false, ground: true, light: [65, 85, 110], desc: ['超遠程多發連射火雨。', '連續轟炸地面敵群。'] },
+  mortar: { name: '星隕迫擊砲', short: '迫擊砲', icon: 'mortar', cost: [160, 185, 260], range: [9.0, 9.8, 10.8], minRange: 1.8, dmg: [28, 44, 68], volley: [2, 3, 4], splash: [1.45, 1.65, 1.85], rate: [3.6, 3.4, 3.2], air: false, ground: true, light: [65, 85, 110], desc: ['超遠程多發連射火雨。', '連續轟炸地面敵群。'] },
 };
 const TOWER_KINDS = ['archer', 'bombard', 'spire', 'guard', 'frost', 'flame', 'ballista', 'venom', 'sun', 'mortar'];
 

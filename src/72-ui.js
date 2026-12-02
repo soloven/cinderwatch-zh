@@ -40,7 +40,7 @@ const UI = (() => {
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, .6)); U.padMesh = mk(40, new THREE.Color(2.2, 1.7, .9));
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
-    const inSide = e => !!(e.target && e.target.closest && (e.target.closest('#side-ui') || e.target.closest('#tut-ui') || e.target.closest('#tut-bar')));
+    const inSide = e => !!(e.target && e.target.closest && (e.target.closest('#side-ui') || e.target.closest('#tut-ui') || e.target.closest('#tut-bar') || e.target.closest('#sum-ui')));
     window.addEventListener('pointerdown', e => {
       if (inSide(e)) return;
       const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false; U.moved = 0;
@@ -383,7 +383,12 @@ const UI = (() => {
       if (!m.tower) {
         const cols = 5, rows = Math.ceil(TOWER_KINDS.length / cols), bwid = 28 * s, bh = 31 * s, gapb = 2 * s, rowW = cols * bwid + (cols - 1) * gapb, gridH = rows * bh + (rows - 1) * gapb;
         let lit = null; const fk = U.gp.active ? TOWER_KINDS[m.focus % TOWER_KINDS.length] : null;
-        const lines = k => k ? [TOWER[k].name].concat(TOWER[k].desc) : tch ? ['選擇防禦塔', '點擊一次查看功能，', '再次點擊即可建造。'] : ['選擇防禦塔', '滑鼠移上或按 1 至 0', '查看各防禦塔的功能。'];
+        const padRating = k => {
+          const d = TOWER[k], rngEff = d.range[0] * (m.pad.buff === 'range' ? 1.15 : 1);
+          const cov = padCoverage(m.pad, rngEff, d.minRange || 0);
+          return cov >= rngEff * 1.65 ? ' · ★絕佳位置' : cov >= rngEff * .95 ? ' · 位置良好' : ' · 覆蓋偏短';
+        };
+        const lines = k => k ? [TOWER[k].name + padRating(k)].concat(TOWER[k].desc) : tch ? ['選擇防禦塔', '點擊一次查看功能，', '再次點擊即可建造。'] : ['選擇防禦塔', '滑鼠移上或按 1 至 0', '查看各防禦塔的功能。'];
         let textW = tw('再次點擊以建造'); for (const k of [null].concat(TOWER_KINDS)) for (const l of lines(k)) textW = Math.max(textW, tw(l));
         const wP = Math.max(rowW, textW) + mp * 2, hP = mp * 2 + LH + 3 * s + gridH + 4 * s + LH * 3 + 2 * s + (tch ? LH + s : 0), [px, py] = place(wP, hP);
         U.menuRect = { x: px, y: py, w: wP, h: hP };

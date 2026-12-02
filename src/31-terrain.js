@@ -427,7 +427,7 @@ function finalizeBoard(B) {
     const fm = new THREE.Mesh(g, MAT.fall); fm.renderOrder = 2; pc.mesh.add(fm);
   }
   for (const pt of B.paths) {
-    const n = pt.n, W = 14; pt.ax = new Float32Array(n); pt.az = new Float32Array(n);
+    const n = pt.n, W = 5; pt.ax = new Float32Array(n); pt.az = new Float32Array(n);
     for (let i = 0; i < n; i++) { const w = Math.min(W, i, n - 1 - i); let sx = 0, sz = 0; for (let k = -w; k <= w; k++) { sx += pt.px[i + k]; sz += pt.pz[i + k]; } pt.ax[i] = sx / (2 * w + 1); pt.az[i] = sz / (2 * w + 1); }
   }
   B.ax = B.paths[0].ax; B.az = B.paths[0].az;
