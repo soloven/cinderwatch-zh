@@ -1,4 +1,20 @@
 
+const DIFFS = {
+  normal:    { key: 'normal',    name: '普通', badge: '普通',   bud: 1.0, hp: 1.0,  spd: 1.0,  gap: 1.0,  bounty: 1.0,  maxMul: 1.0,  desc: '怪物量 1.0x · 原版標準難度，適合新手或輕鬆觀賞。' },
+  hard:      { key: 'hard',      name: '困難', badge: '困難',   bud: 1.6, hp: 1.2,  spd: 1.05, gap: 0.75, bounty: 0.8,  maxMul: 1.35, desc: '怪物量 1.6x · 血量 1.2x · 出兵緊湊（推薦挑戰）。' },
+  nightmare: { key: 'nightmare', name: '噩夢', badge: '噩夢',   bud: 2.3, hp: 1.45, spd: 1.12, gap: 0.6,  bounty: 0.68, maxMul: 1.7,  desc: '怪物量 2.3x · 血量 1.45x · 大軍壓境，考驗佈陣節奏！' },
+  inferno:   { key: 'inferno',   name: '煉獄', badge: '🔥 煉獄', bud: 3.2, hp: 1.75, spd: 1.2,  gap: 0.45, bounty: 0.58, maxMul: 2.0,  desc: '怪物量 3.2x · 血量 1.75x · 狂潮怪物海，極限塔防挑戰！' },
+};
+let DIFF_KEY = 'hard';
+function getDiff(key) { return DIFFS[key || DIFF_KEY] || DIFFS.hard; }
+function setDiff(key) {
+  const d = getDiff(key);
+  DIFF_KEY = d.key;
+  try { localStorage.setItem('cinderwatch.diff', DIFF_KEY); } catch (e) {}
+  return d;
+}
+try { const sd = localStorage.getItem('cinderwatch.diff'); if (sd && DIFFS[sd]) DIFF_KEY = sd; } catch (e) {}
+
 Object.assign(G, {
   press: 1, bountyMul: 1, dmgMul: 1, waveKills: 0, waveLeaks: 0, leaks: 0, leakTypes: {}, slowmo: 0, bossDown: false,
   queue: [], waveT: 0, nextIn: 0, nextCaves: [0], spawning: false, bossWave: false, bossAlive: false, k: 0, phaseT: 0, banner: null, started: false, timeScale: 1, trickle: 0, clearT: 0, paused: false, speed: 1, best: 0, seen: {},
@@ -31,30 +47,31 @@ function pickNextCaves(nextK) {
   return Array.from({ length: n }, (_, i) => i);
 }
 function buildWave(k, level) {
-  const cfg = (G.B && G.B.cfg) || getMapCfg();
+  const cfg = (G.B && G.B.cfg) || getMapCfg(), df = getDiff();
   const q = [], boss = k === 5, lv = 1 + .25 * level;
   const caves = G.nextCaves && G.nextCaves.length ? G.nextCaves : pickNextCaves(k);
-  let budget = (34 + 25 * (k - 1)) * lv * G.press * cfg.bud * (boss ? .72 : 1), heavy = 0, air = budget * .42;
-  const hpMul = (1 + .13 * (k - 1)) * (1 + .27 * level) * (.85 + .15 * G.press);
+  let budget = (34 + 25 * (k - 1)) * lv * G.press * cfg.bud * df.bud * (boss ? .74 : 1), heavy = 0, air = budget * .42;
+  const hpMul = (1 + .13 * (k - 1)) * (1 + .27 * level) * (.85 + .15 * G.press) * df.hp;
+  const spdMul = df.spd;
   const menu = waveMenu(k, level), tot = menu.reduce((a, b) => a + b[1], 0);
   let t = .6, piIdx = 0;
   if (boss) {
-    const bHp = (1 + .4 * level) * Math.pow(G.press, .4);
-    q.push({ t: 2.2, type: bossType(0), hpMul: bHp, pi: caves[0] || 0 });
+    const bHp = (1 + .4 * level) * Math.pow(G.press, .4) * df.hp;
+    q.push({ t: 2.2, type: bossType(0), hpMul: bHp, spdMul, pi: caves[0] || 0 });
     if (cfg.bosses >= 2 && caves.length > 1) {
       const altPool = ['ogre', 'giant', 'jotun', 'queen', 'colossus', 'king', 'vamplord', 'crystaltitan', 'plaguelord', 'stormlord', 'voidlord'];
       const b2 = G.B.bio.boss.length > 1 ? bossType(1) : altPool[(G.level + G.B.index + 2) % altPool.length];
-      q.push({ t: 3.4, type: b2, hpMul: bHp * .85, pi: caves[caves.length - 1] });
+      q.push({ t: 3.4, type: b2, hpMul: bHp * .85, spdMul, pi: caves[caves.length - 1] });
     }
   }
   while (budget > 0) {
     let r = rnd() * tot, type = 'skel'; for (const [ty, w] of menu) { r -= w; if (r <= 0) { type = ty; break; } }
     let R = ROSTER[type];
-    if (R[0] > budget + 5 || (R[0] >= 30 && heavy >= 1 + (level >> 1) + (cfg.caves > 1 ? 1 : 0)) || (MON[type].fly && air <= 0)) { type = 'skel'; R = ROSTER.skel; }
+    if (R[0] > budget + 5 || (R[0] >= 30 && heavy >= 1 + (level >> 1) + (cfg.caves > 1 ? 1 : 0) + (df.bud > 1.8 ? 2 : 0)) || (MON[type].fly && air <= 0)) { type = 'skel'; R = ROSTER.skel; }
     if (R[0] >= 30) heavy++;
-    const n = Math.floor(rr(R[1], R[2] + .999)), gap = R[3], pi = caves[piIdx++ % caves.length];
-    for (let i = 0; i < n && budget > 0; i++) { q.push({ t, type, hpMul, pi }); t += gap * rr(.8, 1.25); budget -= R[0]; if (MON[type].fly) air -= R[0]; }
-    t += rr(1.0, 2.0) * (boss ? 1.4 : 1) / Math.sqrt(cfg.caves);
+    const n = Math.floor(rr(R[1], R[2] + .999)), gap = R[3] * df.gap, pi = caves[piIdx++ % caves.length];
+    for (let i = 0; i < n && budget > 0; i++) { q.push({ t, type, hpMul, spdMul, pi }); t += gap * rr(.8, 1.25); budget -= R[0]; if (MON[type].fly) air -= R[0]; }
+    t += rr(1.0, 2.0) * df.gap * (boss ? 1.4 : 1) / Math.sqrt(cfg.caves);
   }
   q.sort((a, b) => a.t - b.t);
   return q;
@@ -77,12 +94,12 @@ function endWave() {
 }
 function updateWaves(dt) {
   if (G.phase !== 'play') return;
-  const B = G.B, maxM = B.cfg ? B.cfg.maxMons : 84;
+  const B = G.B, df = getDiff(), maxM = Math.min(260, Math.round((B.cfg ? B.cfg.maxMons : 84) * df.maxMul));
   if (G.spawning) {
     G.waveT += dt;
     while (G.queue.length && G.queue[0].t <= G.waveT) {
       if (G.mons.length > maxM) break;
-      const e = G.queue.shift(); spawnMonster(e.type, { hpMul: e.hpMul, pi: e.pi });
+      const e = G.queue.shift(); spawnMonster(e.type, { hpMul: e.hpMul, spdMul: e.spdMul || df.spd, pi: e.pi });
     }
     if (!G.queue.length) {
       G.bossAlive = G.mons.some(m => m.def.boss && !m.dead);
@@ -202,7 +219,7 @@ function setPhase(p) {
       G.clearedBiomes[key] = Math.max(G.clearedBiomes[key] || 0, stars);
       try { localStorage.setItem('cinderwatch.cleared', JSON.stringify(G.clearedBiomes)); } catch (e) {}
     }
-    if (window.cwTrack) window.cwTrack('stage_clear', { biome: key, map_size: MAP_SIZE, stars, kills: G.stageKills || 0, time_sec: Math.round(G.t - (G.stageStartT || 0)) });
+    if (window.cwTrack) window.cwTrack('stage_clear', { biome: key, map_size: MAP_SIZE, difficulty: DIFF_KEY, stars, kills: G.stageKills || 0, time_sec: Math.round(G.t - (G.stageStartT || 0)) });
     if (typeof SUMMARY !== 'undefined') SUMMARY.show('clear', stars);
   }
   if (p === 'defeat') {
@@ -252,12 +269,12 @@ function activateBoard(B, lit) {
   G.padCov = null;
 }
 function beginBattle(first) {
-  const B = G.B, cfg = B.cfg || getMapCfg();
-  G.maxLives = cfg.lives; G.lives = G.maxLives; G.gold = cfg.gold + 80 * G.level; G.bountyMul = 1 + .18 * G.level; G.dmgMul = 1.55 + .2 * G.level; G.press = lerp(G.press, 1, .5); UI.goldShown = G.gold; G.k = 0; G.leaks = 0; G.leakTypes = {}; G.stageKills = 0; G.stageByType = {}; G.stageStartT = G.t; G.spawning = false; G.bossWave = false; G.nextIn = first ? .9 : 1.6; G.nextCaves = pickNextCaves(1); G.queue = []; AI.think = .15; AI.wait = 0;
-  const n = 4 + Math.min(3, G.level);
+  const B = G.B, cfg = B.cfg || getMapCfg(), df = getDiff();
+  G.maxLives = cfg.lives; G.lives = G.maxLives; G.gold = cfg.gold + 80 * G.level; G.bountyMul = (1 + .18 * G.level) * df.bounty; G.dmgMul = 1.55 + .2 * G.level; G.press = lerp(G.press, 1, .5); UI.goldShown = G.gold; G.k = 0; G.leaks = 0; G.leakTypes = {}; G.stageKills = 0; G.stageByType = {}; G.stageStartT = G.t; G.spawning = false; G.bossWave = false; G.nextIn = first ? .9 : 1.6; G.nextCaves = pickNextCaves(1); G.queue = []; AI.think = .15; AI.wait = 0;
+  const n = Math.round((4 + Math.min(3, G.level)) * Math.min(2.0, df.bud));
   for (let pi = 0; pi < B.paths.length; pi++) {
     const cv = B.caves[pi] || B.cave, cnt = pi === 0 ? n : Math.max(2, n - 1);
-    for (let i = 0; i < cnt; i++) spawnMonster(i === cnt - 1 && G.level > 0 ? 'knight' : 'skel', { pi, s: cv.s + 2.2 + i * 1.15, lat: rr(-.7, .7), hpMul: 1 + .22 * G.level });
+    for (let i = 0; i < cnt; i++) spawnMonster(i === cnt - 1 && G.level > 0 ? 'knight' : 'skel', { pi, s: cv.s + 2.2 + i * 1.15, lat: rr(-.7, .7), hpMul: (1 + .22 * G.level) * df.hp, spdMul: df.spd });
   }
   G.phase = 'play'; G.phaseT = 0;
 }

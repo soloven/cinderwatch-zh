@@ -30,7 +30,7 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 #load{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#e8b04a;font:600 20px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans TC",ui-monospace,Menlo,Consolas,sans-serif;letter-spacing:.08em;pointer-events:none}
 #load small{color:#a79e8a;font-weight:400;font-size:13px;letter-spacing:.02em}
 #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
-#side-ui{position:fixed;left:0;top:0;bottom:0;z-index:20;pointer-events:none;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;color:#efe4cd}
+#side-ui{position:fixed;left:0;top:0;bottom:0;z-index:32;pointer-events:none;font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;color:#efe4cd}
 #side-toggle{position:fixed;left:0;top:50%;transform:translateY(-50%);pointer-events:auto;background:rgba(9,11,17,.92);color:#e8b04a;border:2px solid #5d4c35;border-left:none;border-radius:0 8px 8px 0;padding:12px 9px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font:700 13px/1.2 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;letter-spacing:.12em;box-shadow:2px 4px 16px rgba(0,0,0,.55);transition:left .22s ease,border-color .15s,background .15s}
 #side-toggle:hover{border-color:#e8b04a;background:rgba(24,27,38,.96);color:#ffe2a0}
 #side-toggle .arr{font-size:12px;transition:transform .22s ease}
@@ -98,6 +98,34 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
 .sum-mvp b{color:#ffe2a0}
 .sum-ft{padding:11px 16px 13px;border-top:1px solid #352d22;background:rgba(8,10,16,.96);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .sum-cd{font-size:11px;color:#a79e8a}
+#title-ui{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;padding:14px;background:radial-gradient(circle at 50% 40%,rgba(10,13,22,.42),rgba(2,4,10,.86));backdrop-filter:blur(3px);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;color:#efe4cd}
+#title-ui.open{display:flex}
+body.on-title #side-toggle,body.on-title #tut-btn{display:none}
+.tm-card{width:min(460px,95vw);max-height:92vh;background:rgba(10,13,21,.93);border:2px solid #8a6a3a;border-radius:14px;box-shadow:0 22px 60px rgba(0,0,0,.85),0 0 0 1px rgba(232,176,74,.16) inset;display:flex;flex-direction:column;overflow:hidden}
+.tm-hd{padding:18px 18px 12px;text-align:center;background:linear-gradient(180deg,rgba(232,176,74,.18),transparent);border-bottom:1px solid #352d22}
+.tm-logo{font-size:26px;font-weight:900;color:#ffe2a0;letter-spacing:.14em;text-shadow:0 2px 16px rgba(255,138,60,.55)}
+.tm-sub{font-size:11px;color:#b8ae98;letter-spacing:.1em;margin-top:3px}
+.tm-badges{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tm-bd{padding:14px 16px 16px;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+.tm-lbl{font-size:11px;font-weight:700;color:#e8b04a;letter-spacing:.06em;margin:10px 0 6px}
+.tm-lbl:first-child{margin-top:0}
+.tm-seg{display:grid;gap:6px}
+.tm-seg.c3{grid-template-columns:repeat(3,1fr)}
+.tm-seg.c4{grid-template-columns:repeat(4,1fr)}
+.tm-seg.c2{grid-template-columns:repeat(2,1fr)}
+.tm-opt{background:rgba(20,24,35,.94);color:#c9bfa9;border:1px solid #3f362a;border-radius:7px;padding:9px 6px;font:700 12px/1.2 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;cursor:pointer;text-align:center;transition:border-color .15s,background .15s,color .15s}
+.tm-opt:hover{border-color:#8a6a3a;color:#efe4cd}
+.tm-opt.on{background:rgba(232,176,74,.2);color:#ffe2a0;border-color:#e8b04a;box-shadow:0 0 0 1px rgba(232,176,74,.3) inset}
+.tm-opt.hot.on{background:rgba(229,85,60,.24);color:#ffb088;border-color:#ff6a3c;box-shadow:0 0 12px rgba(255,90,40,.28)}
+.tm-hint{font-size:11px;color:#a79e8a;margin-top:5px;line-height:1.45}
+.tm-sel{width:100%;box-sizing:border-box;background:rgba(20,24,35,.96);color:#efe4cd;border:1px solid #4c4030;border-radius:7px;padding:9px 10px;font:700 12px/1.2 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;outline:none;cursor:pointer}
+.tm-sel:focus{border-color:#e8b04a}
+.tm-start{width:100%;margin-top:14px;padding:13px 16px;border-radius:9px;border:2px solid #ffe2a0;background:linear-gradient(180deg,#e5a63e,#b06d1c);color:#0b0d14;font:900 16px/1.2 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;letter-spacing:.12em;cursor:pointer;box-shadow:0 6px 22px rgba(232,176,74,.35);transition:filter .15s,transform .1s}
+.tm-start:hover{filter:brightness(1.08)}
+.tm-start:active{transform:scale(.99)}
+.tm-foot{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
+.tm-subbtn{background:rgba(20,24,35,.9);color:#dfd4be;border:1px solid #4b4030;border-radius:7px;padding:8px 4px;font:700 12px/1.2 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;cursor:pointer;text-align:center}
+.tm-subbtn:hover{border-color:#e8b04a;color:#ffe2a0}
 #side-drawer{position:fixed;left:0;top:0;bottom:0;width:min(372px,86vw);background:rgba(9,11,17,.95);border-right:2px solid #5d4c35;box-shadow:6px 0 28px rgba(0,0,0,.72);transform:translateX(-100%);transition:transform .22s ease;pointer-events:auto;display:flex;flex-direction:column;backdrop-filter:blur(6px)}
 #side-ui.open #side-drawer{transform:translateX(0)}
 .sd-head{padding:14px 14px 10px;border-bottom:1px solid #352d22;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,rgba(232,176,74,.1),transparent)}
@@ -212,8 +240,43 @@ canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-ac
     <div class="sum-ft">
       <span class="sum-cd" id="sum-cd"></span>
       <div class="tut-acts">
+        <button class="tut-btn ghost" id="sum-title-btn" type="button">主選單</button>
         <button class="tut-btn" id="sum-replay" type="button">重玩本關</button>
         <button class="tut-btn pri" id="sum-next" type="button">前往下一關 →</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="title-ui" role="dialog" aria-modal="true" aria-label="餘燼守望主選單">
+  <div class="tm-card">
+    <div class="tm-hd">
+      <div class="tm-logo">🔥 餘 燼 守 望</div>
+      <div class="tm-sub">CINDERWATCH · 繁體中文強化版</div>
+      <div class="tm-badges" id="tm-badges"></div>
+    </div>
+    <div class="tm-bd">
+      <div class="tm-lbl">地圖大小</div>
+      <div class="tm-seg c3" id="tm-size"></div>
+      <div class="tm-hint" id="tm-size-hint"></div>
+
+      <div class="tm-lbl">難度與怪物數量</div>
+      <div class="tm-seg c4" id="tm-diff"></div>
+      <div class="tm-hint" id="tm-diff-hint"></div>
+
+      <div class="tm-lbl">起始關卡</div>
+      <select class="tm-sel" id="tm-biome"></select>
+
+      <div class="tm-lbl">指揮模式</div>
+      <div class="tm-seg c2" id="tm-cmd">
+        <button class="tm-opt on" data-cmd="manual" type="button">⚔️ 親自指揮</button>
+        <button class="tm-opt" data-cmd="ai" type="button">🤖 AI 自動觀賞</button>
+      </div>
+
+      <button class="tm-start" id="tm-start" type="button">🔥 開始守望</button>
+      <div class="tm-foot">
+        <button class="tm-subbtn" id="tm-guide" type="button">📖 戰地圖鑑</button>
+        <button class="tm-subbtn" id="tm-tut" type="button">🎓 新手教學</button>
+        <button class="tm-subbtn" id="tm-snd" type="button">🔊 音效開</button>
       </div>
     </div>
   </div>

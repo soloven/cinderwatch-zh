@@ -40,7 +40,7 @@ const UI = (() => {
     U.rangeMesh = mk(96, new THREE.Color(1.5, 1.15, .6)); U.padMesh = mk(40, new THREE.Color(2.2, 1.7, .9));
     U.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     const D = () => R.dpr || 1, pos = e => [e.clientX * D(), e.clientY * D()];
-    const inSide = e => !!(e.target && e.target.closest && (e.target.closest('#side-ui') || e.target.closest('#tut-ui') || e.target.closest('#tut-bar') || e.target.closest('#sum-ui')));
+    const inSide = e => !!(e.target && e.target.closest && (e.target.closest('#side-ui') || e.target.closest('#tut-ui') || e.target.closest('#tut-bar') || e.target.closest('#sum-ui') || e.target.closest('#title-ui')));
     window.addEventListener('pointerdown', e => {
       if (inSide(e)) return;
       const [x, y] = pos(e); U.touch = e.pointerType !== 'mouse'; U.mx = x; U.my = y; U.inside = true; U.gp.active = false; U.moved = 0;
@@ -99,6 +99,10 @@ const UI = (() => {
         if (e.key === 'Escape') TUT.close();
         else if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') { TUT.next(); e.preventDefault(); }
         else if (e.key === 'ArrowLeft') { TUT.prev(); e.preventDefault(); }
+        return;
+      }
+      if (typeof TITLE !== 'undefined' && TITLE.isOpen()) {
+        if (e.key === 'Enter' || e.key === ' ') { TITLE.start(); e.preventDefault(); }
         return;
       }
       if (PAN[e.code] && !e.ctrlKey && !e.metaKey && !e.altKey) { U.keys.add(e.code); e.preventDefault(); }

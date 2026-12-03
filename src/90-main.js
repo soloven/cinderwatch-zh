@@ -170,6 +170,7 @@ function boot() {
   SIDE.init();
   SUMMARY.init();
   TUT.init();
+  TITLE.init();
   window.addEventListener('resize', resizeRenderer);
   window.addEventListener('orientationchange', () => setTimeout(resizeRenderer, 120));
   if (window.visualViewport) window.visualViewport.addEventListener('resize', resizeRenderer);

@@ -95,6 +95,7 @@ const TUT = (() => {
   }
 
   function startGuide() {
+    if (typeof TITLE !== 'undefined' && TITLE.isOpen()) TITLE.hide();
     if (opened) { opened = false; forced = false; root.classList.remove('open'); }
     if (typeof SIDE !== 'undefined' && SIDE.isOpen()) SIDE.close();
     G.paused = false;
@@ -250,6 +251,12 @@ const TUT = (() => {
     if (idx > 0) { idx--; render(); }
   }
 
+  function maybeAutoStart() {
+    let seen = false;
+    try { seen = localStorage.getItem(KEY) === '1'; } catch (e) {}
+    if (!seen && !HASH.manual && !HASH.ff && !HASH.phase) open(0, 'intro', true);
+  }
+
   function init() {
     root = document.getElementById('tut-ui');
     stepEl = document.getElementById('tut-step');
@@ -283,11 +290,7 @@ const TUT = (() => {
     root.addEventListener('click', e => {
       if (e.target === root && !forced) close();
     });
-
-    let seen = false;
-    try { seen = localStorage.getItem(KEY) === '1'; } catch (e) {}
-    if (!seen && !HASH.manual && !HASH.ff) open(0, 'intro', true);
   }
 
-  return { init, open, close, next, prev, startGuide, isOpen, isGuiding, targetWorld, onPadMenu, onBuild, onUpgrade, onOpenSide, tick };
+  return { init, maybeAutoStart, open, close, next, prev, startGuide, isOpen, isGuiding, targetWorld, onPadMenu, onBuild, onUpgrade, onOpenSide, tick };
 })();

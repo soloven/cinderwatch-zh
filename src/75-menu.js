@@ -287,6 +287,7 @@ const SIDE = (() => {
         <div class="sd-row"><div class="sd-name">本局戰況總覽</div><span class="sd-badge ${UI.playerActive() ? 'b-amber' : 'b-cold'}">${UI.playerActive() ? '由你指揮' : 'AI 指揮官'}</span></div>
         <div class="sd-stats">
           <span class="sd-stat"><em>地圖</em>${esc(getMapCfg().label)}${G.B && G.B.dualKeep ? ' · 雙堡' : ''}</span>
+          <span class="sd-stat"><em>難度</em>${esc(getDiff().badge)}</span>
           <span class="sd-stat"><em>生態</em>${esc(bioName)}</span>
           <span class="sd-stat"><em>洞穴</em>${G.B && G.B.caves ? G.B.caves.length : 1} 個</span>
           <span class="sd-stat"><em>關卡</em>第 ${G.level + 1} 關</span>
@@ -301,6 +302,7 @@ const SIDE = (() => {
           <button class="sd-btn" data-act="cmd" type="button">${UI.playerActive() ? '交給 AI 指揮' : '切換為手動指揮'}</button>
           <button class="sd-btn" data-act="pause" type="button">${G.paused ? '繼續遊戲' : '暫停遊戲'}</button>
           <button class="sd-btn" data-act="cam" type="button">重置視角</button>
+          <button class="sd-btn" data-act="title" type="button">🏠 返回主選單</button>
         </div>
       </div>
       <div class="sd-h3">防禦塔戰功排行（共 ${aliveTowers.length} 座）</div>`;
@@ -417,6 +419,7 @@ const SIDE = (() => {
         else if (a.dataset.act === 'pause') { G.paused = !G.paused; render(); }
         else if (a.dataset.act === 'cam') { camReset(); render(); }
         else if (a.dataset.act === 'tut') { close(); if (typeof TUT !== 'undefined') TUT.open(0, 'manual', false); }
+        else if (a.dataset.act === 'title') { close(); if (typeof TITLE !== 'undefined') TITLE.show(); }
       }
     });
 

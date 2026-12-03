@@ -49,7 +49,7 @@ const SUMMARY = (() => {
       starsEl.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
       const rank = stars === 3 ? '完美守望！' : stars === 2 ? '穩健過關！' : '險勝守住！';
       titleEl.textContent = `第 ${G.level + 1} 關通關 · ${rank}`;
-      subEl.textContent = `${bioName}（${cfg.label}${B && B.dualKeep ? ' · 雙堡防衛' : ''}）· 完成第 ${waveNumber()} 波`;
+      subEl.textContent = `${bioName}（${cfg.label} · ${getDiff().badge}${B && B.dualKeep ? ' · 雙堡' : ''}）· 完成第 ${waveNumber()} 波`;
       replayBtn.style.display = '';
       nextBtn.textContent = '前往下一關 →';
     } else {
@@ -136,6 +136,8 @@ const SUMMARY = (() => {
 
     nextBtn.addEventListener('click', () => proceed(false));
     replayBtn.addEventListener('click', () => proceed(true));
+    const tBtn = document.getElementById('sum-title-btn');
+    if (tBtn) tBtn.addEventListener('click', () => { hide(); if (typeof TITLE !== 'undefined') TITLE.show(); });
     cdEl.style.cursor = 'pointer';
     cdEl.addEventListener('click', () => { if (timer) { clearAuto(); cdEl.textContent = '已暫停自動倒數，請點擊右側按鈕繼續'; } });
   }
